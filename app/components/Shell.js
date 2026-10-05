@@ -18,6 +18,7 @@ const NAV = [
   { href: '/deploy', label: 'Deploy', icon: '▸' },
   { href: '/releases', label: 'Releases', icon: '▸' },
   { href: '/saved', label: 'Saved', icon: '▸' },
+  { href: '/uat-operations', label: 'UAT Operations', icon: '◆', section: 'UAT' },
 ];
 
 export default function Shell({ username, children }) {
@@ -50,9 +51,15 @@ export default function Shell({ username, children }) {
 
       <div className="shell-body">
         <nav className="sidebar">
-          {NAV.map((item) => {
+          {NAV.map((item, idx) => {
             const active =
               item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+
+            // Render a section divider if this item starts a new section
+            const sectionLabel =
+              item.section && (idx === 0 || NAV[idx - 1].section !== item.section)
+                ? item.section
+                : null;
 
             if (item.soon) {
               return (
@@ -69,14 +76,18 @@ export default function Shell({ username, children }) {
             }
 
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`nav-item${active ? ' active' : ''}`}
-              >
-                <span>{item.icon}</span>
-                {item.label}
-              </Link>
+              <span key={item.href}>
+                {sectionLabel ? (
+                  <div className="nav-section">{sectionLabel}</div>
+                ) : null}
+                <Link
+                  href={item.href}
+                  className={`nav-item${active ? ' active' : ''}`}
+                >
+                  <span>{item.icon}</span>
+                  {item.label}
+                </Link>
+              </span>
             );
           })}
 

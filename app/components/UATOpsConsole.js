@@ -1,0 +1,826 @@
+'use client';
+
+/**
+ * UATOpsConsole — Operations Console that calls the UAT backend REST API
+ * at http://3.7.233.228:8081/operations/* (through the /api/uat-ops proxy).
+ *
+ * Flow:
+ *   1. Config is loaded (from backend or hardcoded fallback)
+ *   2. Search: POST /api/uat-ops/search → rows
+ *   3. View JSON: POST /api/uat-ops/view-json → full row
+ *   4. Action: POST /api/uat-ops/plan → preview + confirmToken
+ *   5. Confirm: POST /api/uat-ops/execute → mutation
+ *
+ * Unlike the local OpsConsole which builds SQL server-side and routes through
+ * query-guard, this screen talks to the UAT backend's REST API directly.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import JsonDrawer from './JsonDrawer';
+
+/* ------------------------------------------------------------------ constants */
+
+const UAT_HOST = 'http://3.7.233.228:8081';
+
+const STATE_GROUPS = [
+  'KARNATAKA', 'MP', 'TELANGANA', 'ANDHRA', 'UP',
+  'MAHARASHTRA', 'OD', 'TN', 'RJ', 'GJ', 'CH', 'TR', 'AS',
+];
+
+const TABLE_KEYS = ['APPLICANTS_NEW_LOAN_CASES', 'CUSTID_DETAILS', 'CLOGIN'];
+
+const TABLE_LABELS = {
+  APPLICANTS_NEW_LOAN_CASES: 'New loan cases',
+  CUSTID_DETAILS: 'CustID details',
+  CLOGIN: 'Banker logins',
+};
+
+const SEARCH_FIELDS = {
+  APPLICANTS_NEW_LOAN_CASES: [
+    'custId', 'id', 'acc_no', 'mobile_no', 'applicant_name',
+    'loanAccountNo', 'ubi_reference_no', 'appStatus', 'branch_code', 'state',
+  ],
+  CUSTID_DETAILS: ['custId', 'acc_no', 'mobile_no', 'loan_acc_no', 'id', 'state'],
+  CLOGIN: ['userName', 'mobileNo', 'email', 'staffId', 'branchOrRlhId', 'id'],
+};
+
+const SUMMARY_FIELDS = {
+  APPLICANTS_NEW_LOAN_CASES: ['custId', 'applicant_name', 'mobile_no'],
+  CUSTID_DETAILS: ['custId', 'acc_no', 'mobile_no', 'state'],
+  CLOGIN: ['userName', 'mobileNo', 'email', 'staffId'],
+};
+
+const FIELD_LABELS = {
+  custId: 'Customer ID',
+  applicant_name: 'Applicant',
+  mobile_no: 'Mobile',
+  acc_no: 'Account no.',
+  state: 'State',
+  userName: 'Username',
+  mobileNo: 'Mobile',
+  email: 'Email',
+  staffId: 'Staff ID',
+  appStatus: 'Application status',
+  loan_acc_no: 'Loan Account',
+};
+
+const WIDTHS = {
+  custId: '170px',
+  applicant_name: 'minmax(140px, 1fr)',
+  mobile_no: '110px',
+  mobileNo: '110px',
+  acc_no: '160px',
+  state: '80px',
+  userName: 'minmax(120px, 1fr)',
+  email: 'minmax(160px, 1fr)',
+  staffId: '100px',
+  loan_acc_no: '160px',
+};
+
+const VALID_STATUSES = [
+  { value: 'satsureReportGenerated', label: 'Satsure Report Generated' },
+  { value: 'satsureReportFailed', label: 'Satsure Report Failed' },
+  { value: 'LAND_RECORD', label: 'Land Record' },
+  { value: 'docsExecuted', label: 'Docs Executed' },
+  { value: 'docsExecutedRequest', label: 'Docs Executed Request' },
+  { value: 'loanDisbursed', label: 'Loan Disbursed' },
+  { value: 'cropPatternSubmitted', label: 'Crop Pattern Submitted' },
+  { value: 'cropPatternFailed', label: 'Crop Pattern Failed' },
+  { value: 'loanRefNoGenerated', label: 'Loan RefNo Generated' },
+  { value: 'loanAmountCalculated', label: 'Loan Amount Calculated' },
+  { value: 'loanAmountCalculationFailed', label: 'Loan Amount Calculation Failed' },
+];
+
+const NULLABLE_PATHS = [
+  { path: 'docs', clear: 'null', label: 'docs (entire object)' },
+  { path: 'docs.assets', clear: 'null', label: 'docs.assets' },
+  { path: 'docs.assets.bhoomi', clear: 'null', label: 'docs.assets.bhoomi' },
+  { path: 'docs.assets.bhoomi.files', clear: '[]', label: 'docs.assets.bhoomi.files' },
+  { path: 'docs.assets.bhoomi_land', clear: 'null', label: 'docs.assets.bhoomi_land' },
+  { path: 'docs.assets.bhoomi_land.files', clear: '[]', label: 'docs.assets.bhoomi_land.files' },
+  { path: 'docs.assets.satSure', clear: 'null', label: 'docs.assets.satSure' },
+  { path: 'docs.assets.satSure.input', clear: '[]', label: 'docs.assets.satSure.input' },
+  { path: 'docs.id', clear: 'null', label: 'docs.id (identity documents)' },
+  { path: 'trackerObj', clear: 'null', label: 'trackerObj' },
+  { path: 'profile', clear: 'null', label: 'profile' },
+  { path: 'crifReport', clear: '[]', label: 'crifReport' },
+  { path: 'creditReport', clear: '[]', label: 'creditReport' },
+  { path: 'statusLog', clear: '[]', label: 'statusLog' },
+  { path: 'loanProposedData', clear: 'null', label: 'loanProposedData' },
+  { path: 'croppingPatternProposed', clear: 'null', label: 'croppingPatternProposed' },
+  { path: 'addDocs', clear: '[]', label: 'addDocs' },
+];
+
+/* --------------------------------------------------------- action definitions */
+
+const ACTIONS = {
+  APPLICANTS_NEW_LOAN_CASES: [
+    { action: 'set-app-status', label: 'Set application status', destructive: false },
+    { action: 'clear-path', label: 'Clear / null a field', destructive: true, needsPath: true },
+    { action: 'reset-land-record', label: 'Reset land record', destructive: true },
+    { action: 'delete-applicant', label: 'Delete new-loan-case row', destructive: true, isDelete: true },
+  ],
+  CUSTID_DETAILS: [
+    { action: 'delete-custid', label: 'Delete CUSTID_DETAILS row', destructive: true, isDelete: true },
+  ],
+  CLOGIN: [],
+};
+
+/* ------------------------------------------------------------------ component */
+
+export default function UATOpsConsole() {
+  const [configLoaded, setConfigLoaded] = useState(false);
+  const [configError, setConfigError] = useState(null);
+
+  const [stateGroup, setStateGroup] = useState('KARNATAKA');
+  const [tableKey, setTableKey] = useState('APPLICANTS_NEW_LOAN_CASES');
+  const [field, setField] = useState('custId');
+  const [value, setValue] = useState('');
+
+  const [busy, setBusy] = useState(false);
+  const [rows, setRows] = useState(null);
+  const [rowCount, setRowCount] = useState(0);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [elapsedMs, setElapsedMs] = useState(null);
+
+  const [dialog, setDialog] = useState(null);
+  const [typed, setTyped] = useState('');
+  const [viewRow, setViewRow] = useState(null);
+
+  /* ---------------------------------------------------------------- config */
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/uat-ops/config', { cache: 'no-store' });
+        if (res.ok) {
+          // config loaded successfully — we can use server-provided values in the future
+          await res.json();
+        }
+      } catch {
+        // Backend config endpoint might not exist yet — fallback to hardcoded values is fine
+      }
+      setConfigLoaded(true);
+    })();
+  }, []);
+
+  const searchFields = useMemo(
+    () => SEARCH_FIELDS[tableKey] || [],
+    [tableKey]
+  );
+
+  useEffect(() => {
+    if (searchFields.length && !searchFields.includes(field)) setField(searchFields[0]);
+  }, [searchFields, field]);
+
+  const actions = useMemo(
+    () => ACTIONS[tableKey] || [],
+    [tableKey]
+  );
+
+  const statusAction = actions.find((a) => a.action === 'set-app-status') || null;
+  const pathAction = actions.find((a) => a.needsPath) || null;
+  const deleteAction = actions.find((a) => a.isDelete) || null;
+  const menuActions = actions.filter(
+    (a) => a !== statusAction && a !== deleteAction && !a.needsPath
+  );
+  const hasMenu = Boolean(pathAction || menuActions.length);
+
+  /* ---------------------------------------------------------------- columns */
+  const columns = useMemo(() => {
+    const cols = (SUMMARY_FIELDS[tableKey] || []).map((key) => ({
+      key,
+      kind: 'field',
+      width: WIDTHS[key] || 'minmax(120px, 1fr)',
+    }));
+    if (statusAction) cols.push({ key: 'appStatus', kind: 'status', width: '250px' });
+    const width = 58 + (hasMenu ? 104 : 0) + (deleteAction ? 74 : 0);
+    cols.push({ key: '__actions', kind: 'actions', width: `${width}px` });
+    return cols;
+  }, [tableKey, statusAction, deleteAction, hasMenu]);
+
+  const template = columns.map((c) => c.width).join(' ');
+
+  /* ---------------------------------------------------------------- search */
+  const load = useCallback(
+    async (filterValue) => {
+      setBusy(true);
+      setError(null);
+      setNotice(null);
+      const t0 = Date.now();
+      try {
+        const res = await fetch('/api/uat-ops/search', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            state: stateGroup,
+            table: tableKey,
+            searchField: field,
+            searchValue: filterValue ?? value,
+            limit: 50,
+            offset: 0,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || `Search failed (HTTP ${res.status})`);
+          setRows(null);
+          setRowCount(0);
+          return;
+        }
+        // Handle different response shapes from backend
+        const resultRows = data.rows || data.data || [];
+        const count = data.totalCount ?? data.rowCount ?? resultRows.length;
+        setRows(resultRows);
+        setRowCount(count);
+        setElapsedMs(data.elapsedMs ?? (Date.now() - t0));
+      } catch (err) {
+        setError(err.message);
+        setRows(null);
+        setRowCount(0);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [stateGroup, tableKey, field, value]
+  );
+
+  // Auto-search when state or table changes
+  useEffect(() => {
+    if (configLoaded) load('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configLoaded, stateGroup, tableKey]);
+
+  /* ----------------------------------------------------------- view full JSON */
+  async function viewFullRow(row) {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/uat-ops/view-json', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          state: stateGroup,
+          table: tableKey,
+          id: row.id,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setViewRow(data.row || data.data || data);
+      } else {
+        // Fallback: just show what we have from the search results
+        setViewRow(row);
+      }
+    } catch {
+      // Fallback to the row data from the search
+      setViewRow(row);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* ---------------------------------------------------------------- actions */
+
+  function statusOptions(current) {
+    if (!current || VALID_STATUSES.some((s) => s.value === current)) return VALID_STATUSES;
+    return [{ value: current, label: 'current value — not a known status' }, ...VALID_STATUSES];
+  }
+
+  /**
+   * Open the plan → preview → confirm dialog.
+   */
+  function act(actionDef, row, param, label) {
+    setTyped('');
+    const next = { actionDef, row, param, label, plan: null, planError: null };
+    setDialog(next);
+    fetchPlan(next);
+  }
+
+  /** POST /plan to the UAT backend and populate the dialog. */
+  async function fetchPlan(current) {
+    setBusy(true);
+    setError(null);
+    try {
+      const body = {
+        state: stateGroup,
+        table: tableKey,
+        id: current.row.id,
+        action: current.actionDef.action,
+        reason: current.label,
+      };
+
+      // Add action-specific params
+      if (current.actionDef.action === 'set-app-status') {
+        body.params = { appStatus: current.param };
+      } else if (current.actionDef.action === 'clear-path') {
+        body.params = { fieldPath: current.param };
+      }
+
+      const res = await fetch('/api/uat-ops/plan', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setDialog({ ...current, planError: data.error || 'Plan failed' });
+        return;
+      }
+
+      setDialog({ ...current, plan: data.plan || data });
+    } catch (err) {
+      setDialog({ ...current, planError: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** POST /execute to confirm and run the planned action. */
+  async function confirm() {
+    if (!dialog?.plan) return;
+    const plan = dialog.plan;
+    const isDestructive = dialog.actionDef.destructive && dialog.actionDef.isDelete;
+
+    setDialog(null);
+    setBusy(true);
+    setError(null);
+    try {
+      const body = {
+        confirmToken: plan.confirmToken,
+      };
+      if (isDestructive) {
+        body.confirmText = dialog.row.id;
+      }
+
+      const res = await fetch('/api/uat-ops/execute', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || `Execute failed (HTTP ${res.status})`);
+        return;
+      }
+
+      setNotice(data.message || plan.preview?.description || `${dialog.actionDef.label} completed`);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** For destructive actions, typed confirmation must match the row id. */
+  const typedOk = (() => {
+    if (!dialog?.plan) return false;
+    if (!dialog.actionDef.isDelete) return true;
+    const required = dialog.plan.requiresConfirmationText || dialog.row.id;
+    return typed === required;
+  })();
+
+  const isDelete = Boolean(dialog?.actionDef?.isDelete);
+
+  /* ---------------------------------------------------------------- render */
+
+  if (configError) {
+    return (
+      <div className="callout callout-danger">
+        <span className="callout-icon">⛔</span>
+        <div>{configError}</div>
+      </div>
+    );
+  }
+  if (!configLoaded) {
+    return (
+      <div className="panel">
+        <div className="empty">Connecting to UAT backend…</div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {/* ---------------------------------------------------------- UAT badge */}
+      <div
+        className="callout callout-warn"
+        style={{ marginBottom: 10, padding: '6px 12px', fontSize: 12 }}
+      >
+        <span className="callout-icon">🔗</span>
+        <div>
+          <strong>UAT Backend</strong>{' '}
+          <span className="mono-sm">{UAT_HOST}</span>
+          {' — '}all operations go through the remote UAT server
+        </div>
+      </div>
+
+      {/* ----------------------------------------------------------- toolbar */}
+      <div className="ops-bar">
+        <label className="ops-label" htmlFor="uat-state">
+          State
+        </label>
+        <select
+          id="uat-state"
+          value={stateGroup}
+          onChange={(e) => setStateGroup(e.target.value)}
+          title="Each state has its own tables"
+        >
+          {STATE_GROUPS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+
+        <label className="ops-label" htmlFor="uat-table">
+          Records
+        </label>
+        <select
+          id="uat-table"
+          value={tableKey}
+          onChange={(e) => setTableKey(e.target.value)}
+          title="Which kind of record to work with"
+        >
+          {TABLE_KEYS.map((k) => (
+            <option key={k} value={k}>
+              {TABLE_LABELS[k] || k}
+            </option>
+          ))}
+        </select>
+
+        <span className="ops-bar-sep" />
+
+        <label className="ops-label" htmlFor="uat-field">
+          Find by
+        </label>
+        <select
+          id="uat-field"
+          value={field}
+          onChange={(e) => setField(e.target.value)}
+          title="Which field to match on"
+        >
+          {searchFields.map((f) => (
+            <option key={f} value={f}>
+              {f}
+            </option>
+          ))}
+        </select>
+
+        <input
+          id="uat-value"
+          type="text"
+          className="ops-bar-input"
+          placeholder={`Type a ${field}, or leave blank to list every row`}
+          value={value}
+          autoComplete="off"
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') load();
+          }}
+        />
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => load()}
+          disabled={busy}
+        >
+          {busy ? 'Searching…' : 'Search'}
+        </button>
+      </div>
+
+      {notice ? (
+        <div className="callout callout-ok" style={{ marginTop: 10 }}>
+          <span className="callout-icon">✓</span>
+          <div>{notice}</div>
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="callout callout-danger" style={{ marginTop: 10 }}>
+          <span className="callout-icon">⛔</span>
+          <div>{error}</div>
+        </div>
+      ) : null}
+
+      {/* -------------------------------------------------------------- rows */}
+      <div className="panel" style={{ marginTop: 10 }}>
+        <div className="panel-head">
+          <span>
+            {rows
+              ? `${rowCount} row${rowCount === 1 ? '' : 's'}${
+                  rowCount >= 50 ? ' (first 50)' : ''
+                }`
+              : '—'}
+          </span>
+          <span className="faint mono-sm" style={{ fontWeight: 400 }}>
+            {stateGroup} · {TABLE_LABELS[tableKey] || tableKey}
+          </span>
+          <span className="topbar-spacer" />
+          {elapsedMs != null ? (
+            <span className="mono-sm faint">{elapsedMs} ms</span>
+          ) : null}
+        </div>
+
+        {!rows || rowCount === 0 ? (
+          <div className="empty">
+            {busy ? (
+              'Searching…'
+            ) : value ? (
+              <>
+                No row where <span className="mono">{field}</span> is &ldquo;{value}&rdquo;.
+                <div className="faint" style={{ marginTop: 5 }}>
+                  Records are per state — check the State picker above if you expected one.
+                </div>
+              </>
+            ) : (
+              `No rows found.`
+            )}
+          </div>
+        ) : (
+          <div className="ops-table">
+            <div className="ops-row ops-row-head" style={{ gridTemplateColumns: template }}>
+              {columns.map((col) => (
+                <span key={col.key} title={col.kind === 'actions' ? undefined : col.key}>
+                  {col.kind === 'actions' ? '' : FIELD_LABELS[col.key] || col.key}
+                </span>
+              ))}
+            </div>
+
+            {rows.map((row, i) => (
+              <div
+                className="ops-row"
+                key={row.id || i}
+                style={{ gridTemplateColumns: template }}
+              >
+                {columns.map((col) => {
+                  /* ------------------------------------------- a plain field */
+                  if (col.kind === 'field') {
+                    const cell = row[col.key];
+                    return (
+                      <span className="ops-cell" key={col.key} title={String(cell ?? '')}>
+                        {cell === undefined || cell === null ? (
+                          <span className="cell-null">—</span>
+                        ) : (
+                          String(cell)
+                        )}
+                      </span>
+                    );
+                  }
+
+                  /* -------------------- status as the control it should be */
+                  if (col.kind === 'status') {
+                    return (
+                      <select
+                        key={col.key}
+                        className="ops-status-select"
+                        aria-label={`appStatus for ${row.custId || row.id}`}
+                        value={row.appStatus ?? ''}
+                        disabled={busy || !row.id}
+                        onChange={(e) =>
+                          act(
+                            statusAction,
+                            row,
+                            e.target.value,
+                            `appStatus → ${e.target.value}`
+                          )
+                        }
+                      >
+                        {row.appStatus == null ? (
+                          <option value="">— not set —</option>
+                        ) : null}
+                        {statusOptions(row.appStatus).map((s) => (
+                          <option key={s.value} value={s.value}>
+                            {s.value}
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  }
+
+                  /* ------------------------------------------------- controls */
+                  return (
+                    <span className="ops-cell-actions" key={col.key}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        title="See the whole row as JSON"
+                        onClick={() => viewFullRow(row)}
+                      >
+                        View
+                      </button>
+
+                      {hasMenu ? (
+                        <select
+                          className="ops-action-select"
+                          aria-label={`Fixes for ${row.custId || row.id}`}
+                          title="Clear a field, or run a fix on this row"
+                          value=""
+                          disabled={busy || !row.id}
+                          onChange={(e) => {
+                            const [name, param] = e.target.value.split('::');
+                            e.target.value = '';
+                            if (name === pathAction?.action) {
+                              act(pathAction, row, param, `Clear ${param}`);
+                              return;
+                            }
+                            const chosen = menuActions.find((a) => a.action === name);
+                            if (chosen) act(chosen, row, undefined, chosen.label);
+                          }}
+                        >
+                          <option value="">Fix…</option>
+
+                          {pathAction ? (
+                            <optgroup label="Clear a field on this row">
+                              {NULLABLE_PATHS.map((p) => (
+                                <option
+                                  key={p.path}
+                                  value={`${pathAction.action}::${p.path}`}
+                                >
+                                  {p.label || p.path} → {p.clear}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : null}
+
+                          {menuActions.length ? (
+                            <optgroup label="Start part of the journey again">
+                              {menuActions.map((a) => (
+                                <option key={a.action} value={a.action}>
+                                  {a.label}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : null}
+                        </select>
+                      ) : null}
+
+                      {deleteAction ? (
+                        <button
+                          type="button"
+                          className="btn btn-danger-ghost btn-sm"
+                          disabled={busy || !row.id}
+                          title={`${deleteAction.label} — cannot be undone`}
+                          onClick={() =>
+                            act(deleteAction, row, undefined, deleteAction.label)
+                          }
+                        >
+                          Delete
+                        </button>
+                      ) : null}
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ------------------------------------------------------------ dialog */}
+      {dialog ? (
+        <div className="modal-backdrop" onClick={() => setDialog(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <span>{dialog.actionDef.destructive ? '⚠' : '✎'}</span>
+              <span>{dialog.label || dialog.actionDef.label}</span>
+              <span className="topbar-spacer" />
+              <span className="faint mono-sm">{dialog.row.custId || dialog.row.id}</span>
+            </div>
+
+            <div className="modal-body stack-sm">
+              {dialog.planError ? (
+                <div className="callout callout-danger">
+                  <span className="callout-icon">⛔</span>
+                  <div>{dialog.planError}</div>
+                </div>
+              ) : !dialog.plan ? (
+                <div className="faint mono-sm">
+                  Asking UAT backend what this would change…
+                </div>
+              ) : (
+                <>
+                  <div
+                    className={`callout ${
+                      dialog.actionDef.destructive ? 'callout-danger' : 'callout-warn'
+                    }`}
+                  >
+                    <span className="callout-icon">{isDelete ? '⛔' : '⚠'}</span>
+                    <div>
+                      <strong>
+                        {dialog.plan.preview?.description || dialog.plan.summary || dialog.label}
+                      </strong>
+                      <div style={{ marginTop: 4 }}>
+                        {isDelete
+                          ? 'The row will be gone. This cannot be undone.'
+                          : 'Nothing has run yet — this happens when you confirm.'}
+                      </div>
+                      <div className="mono-sm faint" style={{ marginTop: 5 }}>
+                        {dialog.plan.physicalTable || dialog.plan.table} · matches{' '}
+                        {dialog.plan.affectedRowCount ?? '?'} row(s)
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Show current → proposed diff when available */}
+                  {dialog.plan.preview?.current && dialog.plan.preview?.proposed ? (
+                    <div style={{ display: 'flex', gap: 12 }}>
+                      <div style={{ flex: 1 }}>
+                        <div className="faint mono-sm" style={{ marginBottom: 4 }}>
+                          Current:
+                        </div>
+                        <pre className="logbox" style={{ maxHeight: 100, fontSize: 11 }}>
+                          {JSON.stringify(dialog.plan.preview.current, null, 2)}
+                        </pre>
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div className="faint mono-sm" style={{ marginBottom: 4 }}>
+                          Proposed:
+                        </div>
+                        <pre className="logbox" style={{ maxHeight: 100, fontSize: 11 }}>
+                          {JSON.stringify(dialog.plan.preview.proposed, null, 2)}
+                        </pre>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Show the planned SQL if the backend includes it */}
+                  {dialog.plan.sql ? (
+                    <>
+                      <div className="faint mono-sm">The exact statement that will run:</div>
+                      <pre className="logbox" style={{ maxHeight: 120 }}>
+                        {dialog.plan.sql}
+                      </pre>
+                    </>
+                  ) : null}
+
+                  {/* Typed confirmation for destructive actions */}
+                  {isDelete ? (
+                    <div className="stack-sm">
+                      <label className="rail-label" htmlFor="uat-dlg-typed">
+                        Type{' '}
+                        <strong>
+                          {dialog.plan.requiresConfirmationText || dialog.row.id}
+                        </strong>{' '}
+                        below to enable the button
+                      </label>
+                      <input
+                        id="uat-dlg-typed"
+                        type="text"
+                        autoComplete="off"
+                        value={typed}
+                        onChange={(e) => setTyped(e.target.value)}
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="mono-sm faint" style={{ marginTop: 4 }}>
+                    Token expires in {dialog.plan.expiresInSeconds || 600}s
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="modal-foot">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setDialog(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={
+                  dialog.actionDef.destructive ? 'btn btn-danger' : 'btn btn-primary'
+                }
+                disabled={!dialog.plan || dialog.planError || (isDelete && !typedOk) || busy}
+                onClick={confirm}
+              >
+                {isDelete
+                  ? 'Delete permanently'
+                  : dialog.actionDef.destructive
+                    ? 'Yes, run it'
+                    : 'Apply change'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <JsonDrawer
+        open={Boolean(viewRow)}
+        title={
+          viewRow
+            ? `${stateGroup} · ${TABLE_LABELS[tableKey]} · ${viewRow.custId || viewRow.id}`
+            : ''
+        }
+        value={viewRow}
+        onClose={() => setViewRow(null)}
+      />
+    </>
+  );
+}
