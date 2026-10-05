@@ -136,6 +136,8 @@ export default function UATOpsConsole() {
   const [tableKey, setTableKey] = useState('APPLICANTS_NEW_LOAN_CASES');
   const [field, setField] = useState('custId');
   const [value, setValue] = useState('');
+  const [limit, setLimit] = useState(50);
+  const [physicalTable, setPhysicalTable] = useState(null);
 
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState(null);
@@ -201,38 +203,75 @@ export default function UATOpsConsole() {
 
   const template = columns.map((c) => c.width).join(' ');
 
-  /* ---------------------------------------------------------------- search */
+  /* ---------------------------------------------------------------- search / data load */
   const load = useCallback(
-    async (filterValue) => {
+    async (filterValue, requestedLimit) => {
       setBusy(true);
       setError(null);
       setNotice(null);
       const t0 = Date.now();
+      const queryVal = filterValue !== undefined ? filterValue : value;
+      const hasFilter = Boolean(queryVal && String(queryVal).trim());
+      const effectiveLimit = requestedLimit !== undefined ? requestedLimit : limit;
+      const queryLimit = effectiveLimit === 'all' ? 'all' : Number(effectiveLimit);
+
       try {
-        const res = await fetch('/api/uat-ops/search', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            state: stateGroup,
-            table: tableKey,
-            searchField: field,
-            searchValue: filterValue ?? value,
-            limit: 50,
-            offset: 0,
-          }),
-        });
+        let res;
+        if (hasFilter) {
+          // Filtered search
+          res = await fetch('/api/uat-ops/search', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              state: stateGroup,
+              table: tableKey,
+              searchField: field,
+              searchValue: String(queryVal).trim(),
+              limit: queryLimit,
+              offset: 0,
+            }),
+          });
+        } else {
+          // Unfiltered / initial data fetch via /data endpoint
+          res = await fetch('/api/uat-ops/data', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              state: stateGroup,
+              table: tableKey,
+              limit: queryLimit,
+              offset: 0,
+            }),
+          });
+
+          // Fallback to /search without filter if /data is not mounted
+          if (res.status === 404 || res.status === 405) {
+            res = await fetch('/api/uat-ops/search', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                state: stateGroup,
+                table: tableKey,
+                limit: queryLimit,
+                offset: 0,
+              }),
+            });
+          }
+        }
+
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error || `Search failed (HTTP ${res.status})`);
+          setError(data.error || `Request failed (HTTP ${res.status})`);
           setRows(null);
           setRowCount(0);
           return;
         }
-        // Handle different response shapes from backend
+
         const resultRows = data.rows || data.data || [];
-        const count = data.totalCount ?? data.rowCount ?? resultRows.length;
+        const count = data.count ?? data.totalCount ?? data.rowCount ?? resultRows.length;
         setRows(resultRows);
         setRowCount(count);
+        setPhysicalTable(data.physicalTable || null);
         setElapsedMs(data.elapsedMs ?? (Date.now() - t0));
       } catch (err) {
         setError(err.message);
@@ -242,10 +281,10 @@ export default function UATOpsConsole() {
         setBusy(false);
       }
     },
-    [stateGroup, tableKey, field, value]
+    [stateGroup, tableKey, field, value, limit]
   );
 
-  // Auto-search when state or table changes
+  // Auto-load when state, table, or config changes
   useEffect(() => {
     if (configLoaded) load('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -482,6 +521,25 @@ export default function UATOpsConsole() {
           }}
         />
 
+        <label className="ops-label" htmlFor="uat-limit">
+          Limit
+        </label>
+        <select
+          id="uat-limit"
+          value={limit}
+          onChange={(e) => {
+            const nextLim = e.target.value === 'all' ? 'all' : Number(e.target.value);
+            setLimit(nextLim);
+            load(undefined, nextLim);
+          }}
+          title="Limit number of rows or fetch all"
+        >
+          <option value={25}>25</option>
+          <option value={50}>50</option>
+          <option value={100}>100</option>
+          <option value="all">All</option>
+        </select>
+
         <button
           type="button"
           className="btn btn-primary"
@@ -512,12 +570,12 @@ export default function UATOpsConsole() {
           <span>
             {rows
               ? `${rowCount} row${rowCount === 1 ? '' : 's'}${
-                  rowCount >= 50 ? ' (first 50)' : ''
+                  limit !== 'all' && rowCount >= Number(limit) ? ` (first ${limit})` : ''
                 }`
               : '—'}
           </span>
           <span className="faint mono-sm" style={{ fontWeight: 400 }}>
-            {stateGroup} · {TABLE_LABELS[tableKey] || tableKey}
+            {physicalTable ? `in ${physicalTable}` : `${stateGroup} · ${TABLE_LABELS[tableKey] || tableKey}`}
           </span>
           <span className="topbar-spacer" />
           {elapsedMs != null ? (
