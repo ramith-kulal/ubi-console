@@ -176,6 +176,180 @@ const SPRITES = {
       </g>
     </>
   ),
+
+  jigglypuff: (
+    <>
+      <g className="pk-body">
+        <ellipse cx="12.5" cy="37" rx="4.6" ry="3.6" fill="#f9b8d0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="51.5" cy="37" rx="4.6" ry="3.6" fill="#f9b8d0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="24" cy="52" rx="5.6" ry="3.2" fill="#f9b8d0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="40" cy="52" rx="5.6" ry="3.2" fill="#f9b8d0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="32" cy="33" rx="21" ry="19.5" fill="#f9b8d0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-head">
+        <path d="M21 17.5 L15.5 9 Q23 9.5 26.5 15 Z" fill="#f9b8d0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M43 17.5 L48.5 9 Q41 9.5 37.5 15 Z" fill="#f9b8d0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M26 16.5 Q20 11 26.5 8.5 Q33 7.5 31.5 14.5 Z" fill="#f48fb6" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="24" cy="31" rx="5.2" ry="6.6" fill="#f6f8fb" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="40" cy="31" rx="5.2" ry="6.6" fill="#f6f8fb" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx="24.4" cy="32" r="3.4" fill="#7fc4e8" />
+        <circle cx="40.4" cy="32" r="3.4" fill="#7fc4e8" />
+        <circle cx="24.4" cy="32" r="1.8" fill="#2b2b33" />
+        <circle cx="40.4" cy="32" r="1.8" fill="#2b2b33" />
+        <circle cx="22.8" cy="29.6" r="1.3" fill="#f6f8fb" />
+        <circle cx="38.8" cy="29.6" r="1.3" fill="#f6f8fb" />
+        <path d="M28.5 42 Q32 46 35.5 42" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+    </>
+  ),
+
+  psyduck: (
+    <>
+      <g className="pk-body">
+        <path d="M20.5 32 Q13 30 12.5 22.5 Q12.5 18.5 16.5 20.5 Q17.5 26 21.5 28.5 Z" fill="#f7d354" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M43.5 32 Q51 30 51.5 22.5 Q51.5 18.5 47.5 20.5 Q46.5 26 42.5 28.5 Z" fill="#f7d354" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="25" cy="54" rx="5.4" ry="2.8" fill="#e8a33d" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="39" cy="54" rx="5.4" ry="2.8" fill="#e8a33d" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="32" cy="44" rx="12" ry="10" fill="#f7d354" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-head">
+        <path d="M27.5 12.5 L26 7 M32 11.5 L32 6.5 M36.5 12.5 L38 7" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="32" cy="23" rx="14" ry="12" fill="#f7d354" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="32" cy="29" rx="10" ry="5.4" fill="#e8a33d" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="24" cy="20" rx="4.3" ry="3.5" fill="#f6f8fb" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="40" cy="20" rx="4.3" ry="3.5" fill="#f6f8fb" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx="24" cy="20.6" r="1.15" fill="#2b2b33" />
+        <circle cx="40" cy="20.6" r="1.15" fill="#2b2b33" />
+      </g>
+    </>
+  ),
+
+  meowth: (
+    <>
+      <g className="pk-body">
+        <ellipse cx="22" cy="50" rx="4.6" ry="3.1" fill="#d9bd92" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="42" cy="50" rx="4.6" ry="3.1" fill="#d9bd92" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="32" cy="43" rx="11" ry="9.6" fill="#f2e0c0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-tail">
+        <path d="M41.5 45 Q51.5 43.5 51.5 35.5 Q51.5 29.5 46.5 28.5 Q49.5 32.5 48 36.5 Q46.5 41 41 41.5 Z" fill="#f2e0c0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="47" cy="28" rx="3.4" ry="2.8" fill="#d9bd92" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-head">
+        <polygon points="19.5,16 15,6.5 27,12.5" fill="#f2e0c0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <polygon points="44.5,16 49,6.5 37,12.5" fill="#f2e0c0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <polygon points="20.5,14.8 18.5,9.5 25,12.8" fill="#d9bd92" />
+        <polygon points="43.5,14.8 45.5,9.5 39,12.8" fill="#d9bd92" />
+        <ellipse cx="32" cy="25" rx="14" ry="12" fill="#f2e0c0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="32" cy="17" rx="5.6" ry="4" fill="#ffcb05" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="32" cy="17" rx="3.2" ry="2.1" fill="#e0a800" />
+        <path d="M20.5 27.5 L12.5 25.5 M20.5 30 L12.5 30.5 M43.5 27.5 L51.5 25.5 M43.5 30 L51.5 30.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="25" cy="25" rx="2.9" ry="2.3" fill="#2b2b33" />
+        <ellipse cx="39" cy="25" rx="2.9" ry="2.3" fill="#2b2b33" />
+        <polygon points="30,29.5 34,29.5 32,31.5" fill="#2b2b33" />
+        <path d="M26 32.5 Q32 37.5 38 32.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+    </>
+  ),
+
+  gengar: (
+    <>
+      <g className="pk-body">
+        <path d="M18 21 L15.5 11 L24 17 L26.5 8.5 L32 15 L37.5 8.5 L40 17 L48.5 11 L46 21 Z" fill="#5e4484" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="12.5" cy="40" rx="5" ry="4" fill="#7a5ba8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="51.5" cy="40" rx="5" ry="4" fill="#7a5ba8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="23.5" cy="52" rx="6" ry="3.6" fill="#7a5ba8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="40.5" cy="52" rx="6" ry="3.6" fill="#7a5ba8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M12 36 Q12 16.5 32 14.5 Q52 16.5 52 36 Q52 51.5 32 52.5 Q12 51.5 12 36 Z" fill="#7a5ba8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-head">
+        <path d="M19.5 29 Q25 24.5 30.5 29 Q25 31.5 19.5 29 Z" fill="#ff5a5a" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M44.5 29 Q39 24.5 33.5 29 Q39 31.5 44.5 29 Z" fill="#ff5a5a" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M18.5 36 Q32 49.5 45.5 36 Z" fill="#f6f8fb" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M24.5 38.5 L26 43 M30 39.8 L31 44.6 M36 39.3 L37.5 43.6" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+    </>
+  ),
+
+  magikarp: (
+    <>
+      <g className="pk-body">
+        <path d="M27.5 41 L25.5 52.5 L36 45.5 Z" fill="#f9d84a" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M24.5 23 L27.5 11.5 L34.5 20.5 Z" fill="#f9d84a" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="30" cy="34" rx="18" ry="12" fill="#ff8a4c" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="30" cy="39" rx="12" ry="4.8" fill="#ffcaa0" />
+        <path d="M17.5 30 Q30 25.5 42.5 30" fill="none" stroke="#e2703a" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-tail">
+        <path d="M45.5 34 L56.5 24.5 L55 44.5 Z" fill="#f9d84a" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-head">
+        <path d="M12.5 39 Q9.5 46 13.5 50.5 M15 39.5 Q14 47 19 50.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="12.5" cy="35.5" rx="4.2" ry="3.2" fill="#f2a0b0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx="20.5" cy="29.5" r="4.1" fill="#f6f8fb" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx="20.5" cy="30" r="1.7" fill="#2b2b33" />
+      </g>
+    </>
+  ),
+
+  ditto: (
+    <>
+      <g className="pk-body">
+        <path d="M14.5 38.5C9.6 38 8.2 43 10.2 46.6C11.8 49.3 15.2 48.6 16 45.4Z" fill="#b98fd9" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M49.5 38.5C54.4 38 55.8 43 53.8 46.6C52.2 49.3 48.8 48.6 48 45.4Z" fill="#b98fd9" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M12.6 44C12 33.5 17.5 23 26 20.8C30.5 19.6 36 19.5 40.5 21.2C48 24 52 31.5 51.4 40.5C51 47 46.5 51.8 39 52.4C33 52.9 27 52.9 21 52.2C15.5 51.5 13 48.5 12.6 44Z" fill="#b98fd9" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M16.8 35.2C18.4 27.4 24.6 22.8 32 22.6C39.4 22.4 45.8 26 48.8 32.2C44.6 27.8 38.4 26.2 31.8 26.4C24.8 26.6 19.6 29.6 16.8 35.2Z" fill="#cfaae8" />
+      </g>
+      <g className="pk-head">
+        <ellipse cx="22.5" cy="38" rx="3" ry="1.6" fill="#2b2b33" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="41.5" cy="38" rx="3" ry="1.6" fill="#2b2b33" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M27.6 45.2L36.4 45.2" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+    </>
+  ),
+
+  mew: (
+    <>
+      <g className="pk-body">
+        <ellipse cx="21.5" cy="36.5" rx="3.6" ry="2.8" fill="#f6b8d6" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="38.5" cy="36.5" rx="3.6" ry="2.8" fill="#f6b8d6" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="25" cy="45" rx="4.2" ry="3.3" fill="#e88fb8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="35" cy="45" rx="4.2" ry="3.3" fill="#e88fb8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="30" cy="38" rx="9.5" ry="8.2" fill="#f6b8d6" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-tail">
+        <path d="M36 42 Q50 47.5 51 35 Q51.5 27.5 47 24.5 L49.5 27.5 Q48.5 34 46.5 36.5 Q44 41 36 39 Z" fill="#f6b8d6" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="47.5" cy="23" rx="4" ry="3.1" fill="#e88fb8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-head">
+        <polygon points="21,15 18.5,7 28,13" fill="#f6b8d6" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <polygon points="39,15 41.5,7 32,13" fill="#f6b8d6" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="30" cy="24" rx="12" ry="11" fill="#f6b8d6" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="25" cy="24" rx="2.6" ry="3.2" fill="#4a7fc1" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="35" cy="24" rx="2.6" ry="3.2" fill="#4a7fc1" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx="24" cy="22.7" r="1.05" fill="#f6f8fb" />
+        <circle cx="34" cy="22.7" r="1.05" fill="#f6f8fb" />
+        <circle cx="30" cy="28" r="1.1" fill="#2b2b33" />
+        <path d="M27 30.2 Q30 32.8 33 30.2" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+    </>
+  ),
+
+  voltorb: (
+    <>
+      <g className="pk-body">
+        <circle cx="32" cy="34" r="22" fill="#f6f8fb" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M10 34 A22 22 0 0 1 54 34 Z" fill="#ee4b4b" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <rect x="10.4" y="31" width="43.2" height="6" fill="#2b2b33" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <g className="pk-head">
+        <polygon points="18.5,18.5 29.5,24 27,28 16.5,23.5" fill="#2b2b33" />
+        <polygon points="45.5,18.5 34.5,24 37,28 47.5,23.5" fill="#2b2b33" />
+        <circle cx="21" cy="22" r="1.4" fill="#f6f8fb" />
+        <circle cx="43" cy="22" r="1.4" fill="#f6f8fb" />
+      </g>
+    </>
+  ),
 };
 
 /**
@@ -196,6 +370,14 @@ const TRAITS = {
   squirtle: {},
   eevee: {},
   snorlax: {},
+  jigglypuff: { behaviour: 'pk-jiggles', notes: true },
+  psyduck: { behaviour: 'pk-confused', sweat: true },
+  meowth: { gleam: true },
+  gengar: { behaviour: 'pk-phases', floats: true },
+  magikarp: { behaviour: 'pk-flops' },
+  ditto: { behaviour: 'pk-wobbles' },
+  mew: { behaviour: 'pk-floats', floats: true },
+  voltorb: { behaviour: 'pk-rolls' },
 };
 
 /** Display order, also the order PokeStrip cycles through. */

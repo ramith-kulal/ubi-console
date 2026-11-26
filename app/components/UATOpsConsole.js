@@ -18,7 +18,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import JsonDrawer from './JsonDrawer';
 import PokeBall from './PokeBall';
-import Pokemon, { speciesFor } from './Pokemon';
+import Pokemon, { PokemonFx, speciesFor } from './Pokemon';
+import usePokeMode from './usePokeMode';
+import {
+  gotchaText,
+  pickFrom,
+  NOTHING_FOUND,
+  EMPTY_TABLE,
+  SEARCHING,
+  SUPER_EFFECTIVE,
+} from '../poke-copy';
 
 /* ------------------------------------------------------------------ constants */
 
@@ -189,6 +198,16 @@ export default function UATOpsConsole() {
   /** Short flourish when a search that was looking for something finds it. */
   const [gotcha, setGotcha] = useState(null);
 
+  /** A good haul gets a parade; it outlives the badge, so it has own state. */
+  const [parade, setParade] = useState(null);
+
+  /**
+   * Poke mode in JS, only for strings that are REPLACED rather than added to.
+   * Additive flourishes are gated in CSS so they never reach the
+   * accessibility tree twice. No operational text goes through this.
+   */
+  const poke = usePokeMode();
+
   const [dialog, setDialog] = useState(null);
   const [typed, setTyped] = useState('');
   const [viewRow, setViewRow] = useState(null);
@@ -319,13 +338,23 @@ export default function UATOpsConsole() {
         setRowCount(count);
         // Only for a filtered search: the screen opens on a full listing.
         if (hasFilter && count > 0) {
+          const seed = `${data.physicalTable || tableKey}:${field}:${queryVal}`;
           setGotcha({
             id: Date.now(),
-            text: `Gotcha! ${count} row${count === 1 ? '' : 's'} caught`,
+            text: poke
+              ? gotchaText(count, seed)
+              : `Gotcha! ${count} row${count === 1 ? '' : 's'} caught`,
             // Carried on the object so the creature cannot change underneath
             // the animation that is already playing.
-            species: speciesFor(data.physicalTable || tableKey),
+            species: speciesFor(seed),
           });
+
+          if (count >= 10) {
+            setParade({
+              id: Date.now(),
+              cast: [0, 1, 2, 3].map((n) => speciesFor(`${seed}#${n}`)),
+            });
+          }
         }
         setPhysicalTable(data.physicalTable || null);
         setElapsedMs(data.elapsedMs ?? (Date.now() - t0));
@@ -345,6 +374,13 @@ export default function UATOpsConsole() {
     const timer = setTimeout(() => setGotcha(null), 1900);
     return () => clearTimeout(timer);
   }, [gotcha]);
+
+  // Long enough for the last of the four to clear the far edge.
+  useEffect(() => {
+    if (!parade) return undefined;
+    const timer = setTimeout(() => setParade(null), 4600);
+    return () => clearTimeout(timer);
+  }, [parade]);
 
   // Auto-load when state, table, or config changes
   useEffect(() => {
@@ -614,7 +650,8 @@ export default function UATOpsConsole() {
         >
           {busy ? (
             <>
-              <PokeBall size={12} spin /> Searching…
+              <PokeBall size={12} spin />{' '}
+              {poke ? pickFrom(SEARCHING, `${tableKey}:${field}:${value}`) : 'Searching…'}
             </>
           ) : (
             'Search'
@@ -635,14 +672,25 @@ export default function UATOpsConsole() {
             <i />
           </span>
           <span>{gotcha.text}</span>
-          <Pokemon name={gotcha.species} size={22} idle />
+          <span className="pk-mascot">
+            <Pokemon name={gotcha.species} size={22} idle />
+            <PokemonFx name={gotcha.species} />
+          </span>
         </div>
       ) : null}
 
       {notice ? (
         <div className="callout callout-ok" style={{ marginTop: 10 }}>
           <span className="callout-icon">✓</span>
-          <div>{notice}</div>
+          <div>
+            {notice}
+            {/* Additive decoration only: the summary above is the record of what
+                actually ran and is never rewritten. */}
+            <span className="pk-chip">
+              <PokeBall size={10} />
+              {pickFrom(SUPER_EFFECTIVE, notice)}
+            </span>
+          </div>
         </div>
       ) : null}
 
@@ -681,6 +729,18 @@ export default function UATOpsConsole() {
               </span>
             </span>
           ) : null}
+
+          {parade && !busy ? (
+            <span className="pk-parade" key={parade.id} aria-hidden="true">
+              {parade.cast.map((who, n) => (
+                <span key={`${parade.id}-${n}`}>
+                  <span className="pk-walker-bob">
+                    <Pokemon name={who} size={18} />
+                  </span>
+                </span>
+              ))}
+            </span>
+          ) : null}
         </div>
 
         {!rows || rowCount === 0 ? (
@@ -712,9 +772,17 @@ export default function UATOpsConsole() {
                     this column, not the number — search for the key to find it.
                   </div>
                 ) : null}
+                <div className="pk-flavour">
+                  {pickFrom(NOTHING_FOUND, `${tableKey}:${field}:${value}`)}
+                </div>
               </>
                 ) : (
-                  `No rows found.`
+                  <>
+                    {`No rows found.`}
+                    <div className="pk-flavour">
+                      {pickFrom(EMPTY_TABLE, physicalTable || tableKey)}
+                    </div>
+                  </>
                 )}
               </>
             )}

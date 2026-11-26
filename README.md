@@ -271,8 +271,9 @@ scripts/gen-tables.js       generates data/tables.json from ubi-backend
 app/globals.css             the console: layout, density, colour-as-meaning
 app/poke-theme.css          Poké mode, layered on top of it — additive only
 app/poke-sprites.css        the creatures and every animation they have
+app/poke-copy.js            the playful strings, and the rule on where they may go
 app/components/PokeBall.js  the themed marker (bullet, spinner, success cue)
-app/components/Pokemon.js   the six inline-SVG sprites + speciesFor()
+app/components/Pokemon.js   14 inline-SVG sprites, TRAITS, speciesFor()
 ```
 
 State lives on disk by design: `users.json`, `saved-queries.json`, per-release
@@ -295,8 +296,8 @@ decoration on top, so deleting that file and its import in
   empty states and the post-search flourish — never on a preview, a statement, or a
   button that is about to change a row.
 
-**The creatures.** Six sprites — Pikachu, Charmander, Bulbasaur, Squirtle, Eevee and
-Snorlax — live in [app/components/Pokemon.js](app/components/Pokemon.js) as inline SVG on
+**The creatures.** Fourteen sprites — Pikachu, Charmander, Bulbasaur, Squirtle, Eevee,
+Snorlax, Jigglypuff, Psyduck, Meowth, Gengar, Magikarp, Ditto, Mew and Voltorb — live in [app/components/Pokemon.js](app/components/Pokemon.js) as inline SVG on
 a 64×64 viewBox, drawn as original stylised shapes to one shared contract (flat fills, a
 2px outline on every major shape, nothing touching the edge of the box). Each one's parts
 are grouped `.pk-body` / `.pk-tail` / `.pk-head` in that paint order, and that grouping is
@@ -305,12 +306,31 @@ deliberately mismatched periods (2.9s, 3.7s, 1.7s), which is what makes a creatu
 like it is breathing instead of like a picture being scaled. Keep the group names if you
 add one.
 
+**Each species moves differently**, from the `TRAITS` table in the same file: Mew and
+Gengar float, Magikarp flops, Psyduck's head shakes with a headache and drips sweat,
+Jigglypuff squashes like a balloon and gives off notes, Ditto wobbles, Voltorb twitches,
+Meowth's coin catches a gleam, Pikachu crackles. `behaviour` is a CSS class applied to the
+`<svg>`; `floats` tells a caller the creature has no ground contact, which is how the
+sidebar patrol knows to withhold the trot.
+
 Where they turn up: one walks the grass at the bottom of the sidebar (click it for the
-next species), one runs across the panel header while a search is out, one is caught by
-the thrown ball in the `Gotcha!` badge, and one rises out of the tall grass on an empty
-result — Snorlax, asleep, when the table itself is empty. Species are chosen by hashing
-the table name (`speciesFor`), never randomly: a random pick would differ between the
-server and client renders and log a hydration mismatch on every load.
+next species — it goes white like an evolution), one runs across the panel header while a
+search is out, a line of four parades across it when a search lands ten rows or more, one
+is caught by the thrown ball in the `Gotcha!` badge, and one rises out of the tall grass
+on an empty result — Snorlax, asleep, when the table itself is empty. Species are chosen
+by hashing the table name (`speciesFor`), never randomly: a random pick would differ
+between the server and client renders and log a hydration mismatch on every load.
+
+**Playful copy** lives in [app/poke-copy.js](app/poke-copy.js), which carries the rule
+about where it is allowed. It may touch the label on a busy Search button, a flavour line
+under an empty result, the `Gotcha!` badge and a chip beside a success notice — places
+where the real information is still on screen in its own element and the joke is
+additional. It may not touch the statement in a confirm dialog, the affected-row count,
+the typed-confirmation prompt, a delete warning, a row count, a table name or any error.
+Someone reading “It's super effective!” instead of “Delete 1 row from
+APPLICANTS_NEW_LOAN_CASES_KA” has not been told what is about to happen. Strings that
+are *replaced* rather than added to go through the `usePokeMode` hook; everything additive
+is gated in CSS, so it never reaches the accessibility tree twice.
 
 The toggle in the topbar writes `data-poke="off"` on `<html>` and remembers it in
 `localStorage`, per browser. An inline script in the root layout re-applies the choice
