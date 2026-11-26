@@ -24,7 +24,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import JsonDrawer from './JsonDrawer';
 import PokeBall from './PokeBall';
-import Pokemon, { speciesFor } from './Pokemon';
+import Pokemon, { PokemonFx, speciesFor } from './Pokemon';
+import usePokeMode from './usePokeMode';
+import {
+  gotchaText,
+  pickFrom,
+  NOTHING_FOUND,
+  EMPTY_TABLE,
+  SEARCHING,
+  SUPER_EFFECTIVE,
+} from '../poke-copy';
 
 const TABLE_LABELS = {
   APPLICANTS_NEW_LOAN_CASES: 'New loan cases',
@@ -102,6 +111,21 @@ export default function OpsConsole() {
    */
   const [gotcha, setGotcha] = useState(null);
 
+  /**
+   * A good haul gets a parade across the panel header. It has its own state
+   * because it runs for longer than the badge does, and hanging it off the
+   * badge would cut it off halfway across.
+   */
+  const [parade, setParade] = useState(null);
+
+  /**
+   * Poke mode, in JS rather than CSS, for the two strings that are REPLACED
+   * rather than added to. Everything additive (the flavour line, the chip) is
+   * gated in the stylesheet instead, so it never reaches the accessibility
+   * tree twice. No operational text is routed through this.
+   */
+  const poke = usePokeMode();
+
   const [dialog, setDialog] = useState(null); // {action, row, param, label, plan, preview}
   const [typed, setTyped] = useState('');
   const [viewRow, setViewRow] = useState(null);
@@ -165,13 +189,23 @@ export default function OpsConsole() {
         // listing, and celebrating that would make the flourish meaningless.
         const term = String(filterValue ?? value).trim();
         if (term && data.rowCount > 0) {
+          const seed = `${data.table || tableKey}:${field}:${term}`;
           setGotcha({
             id: Date.now(),
-            text: `Gotcha! ${data.rowCount} row${data.rowCount === 1 ? '' : 's'} caught`,
+            text: poke
+              ? gotchaText(data.rowCount, seed)
+              : `Gotcha! ${data.rowCount} row${data.rowCount === 1 ? '' : 's'} caught`,
             // Carried on the object, not recomputed in render: the creature
             // must not change underneath the animation that is playing.
-            species: speciesFor(data.table || tableKey),
+            species: speciesFor(seed),
           });
+
+          if (data.rowCount >= 10) {
+            setParade({
+              id: Date.now(),
+              cast: [0, 1, 2, 3].map((n) => speciesFor(`${seed}#${n}`)),
+            });
+          }
         }
       } catch (err) {
         setError(err.message);
@@ -179,7 +213,7 @@ export default function OpsConsole() {
         setBusy(false);
       }
     },
-    [state, tableKey, field, value]
+    [state, tableKey, field, value, poke]
   );
 
   useEffect(() => {
@@ -187,6 +221,13 @@ export default function OpsConsole() {
     const timer = setTimeout(() => setGotcha(null), 1900);
     return () => clearTimeout(timer);
   }, [gotcha]);
+
+  // Long enough for the last of the four to clear the far edge.
+  useEffect(() => {
+    if (!parade) return undefined;
+    const timer = setTimeout(() => setParade(null), 4600);
+    return () => clearTimeout(timer);
+  }, [parade]);
 
   // Open on the table's contents; look first, narrow second.
   useEffect(() => {
@@ -434,7 +475,8 @@ export default function OpsConsole() {
         >
           {busy ? (
             <>
-              <PokeBall size={12} spin /> Searching…
+              <PokeBall size={12} spin />{' '}
+              {poke ? pickFrom(SEARCHING, `${tableKey}:${field}:${value}`) : 'Searching…'}
             </>
           ) : (
             'Search'
@@ -455,14 +497,25 @@ export default function OpsConsole() {
             <i />
           </span>
           <span>{gotcha.text}</span>
-          <Pokemon name={gotcha.species} size={22} idle />
+          <span className="pk-mascot">
+            <Pokemon name={gotcha.species} size={22} idle />
+            <PokemonFx name={gotcha.species} />
+          </span>
         </div>
       ) : null}
 
       {notice ? (
         <div className="callout callout-ok" style={{ marginTop: 10 }}>
           <span className="callout-icon">✓</span>
-          <div>{notice}</div>
+          <div>
+            {notice}
+            {/* Additive, and decoration only: the summary above is the record of
+                what actually ran and is never rewritten. */}
+            <span className="pk-chip">
+              <PokeBall size={10} />
+              {pickFrom(SUPER_EFFECTIVE, notice)}
+            </span>
+          </div>
         </div>
       ) : null}
 
@@ -499,6 +552,18 @@ export default function OpsConsole() {
               </span>
             </span>
           ) : null}
+
+          {parade && !busy ? (
+            <span className="pk-parade" key={parade.id} aria-hidden="true">
+              {parade.cast.map((who, n) => (
+                <span key={`${parade.id}-${n}`}>
+                  <span className="pk-walker-bob">
+                    <Pokemon name={who} size={18} />
+                  </span>
+                </span>
+              ))}
+            </span>
+          ) : null}
         </div>
 
         {!result || result.rowCount === 0 ? (
@@ -532,9 +597,17 @@ export default function OpsConsole() {
                     this column, not the number — search for the key to find it.
                   </div>
                 ) : null}
+                <div className="pk-flavour">
+                  {pickFrom(NOTHING_FOUND, `${tableKey}:${field}:${value}`)}
+                </div>
               </>
                 ) : (
-                  `No rows in ${physicalTable || 'this table'}.`
+                  <>
+                    {`No rows in ${physicalTable || 'this table'}.`}
+                    <div className="pk-flavour">
+                      {pickFrom(EMPTY_TABLE, physicalTable || tableKey)}
+                    </div>
+                  </>
                 )}
               </>
             )}

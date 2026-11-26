@@ -670,6 +670,423 @@
   letter-spacing: 0.02em;
 }
 
+/* ------------------------------------------------------ species behaviour
+
+   A creature that moves like every other creature is just a sticker. These are
+   applied by app/components/Pokemon.js from its TRAITS table, so behaviour
+   travels with the species wherever it is rendered instead of being repeated at
+   each call site.
+
+   They sit on the <svg> itself, while .pk-idle animates the groups INSIDE it,
+   so the two compose rather than fight — except where a trait deliberately
+   overrides an idle animation, which it does by being more specific.
+   ------------------------------------------------------------------------ */
+
+/* Mew and Gengar never touch the ground. */
+[data-poke='on'] .pk-floats {
+  animation: pk-hover 3.2s ease-in-out infinite;
+}
+
+@keyframes pk-hover {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Magikarp: still, still, still, then a hopeless burst of flopping. */
+[data-poke='on'] .pk-flops {
+  animation: pk-flop 4.6s ease-in-out infinite;
+}
+
+@keyframes pk-flop {
+  0%,
+  54%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  60% {
+    transform: rotate(-17deg) translateY(-7px);
+  }
+  66% {
+    transform: rotate(13deg) translateY(0);
+  }
+  72% {
+    transform: rotate(-10deg) translateY(-4px);
+  }
+  79% {
+    transform: rotate(7deg) translateY(0);
+  }
+  86% {
+    transform: rotate(-3deg) translateY(0);
+  }
+}
+
+/*
+ * Psyduck's permanent headache. Two classes on the element, so this beats the
+ * single-class `.pk-idle .pk-head` nod on specificity rather than on source
+ * order — which keeps working if either rule moves.
+ */
+[data-poke='on'] .pk-confused.pk-idle .pk-head {
+  animation: pk-shake 2.7s ease-in-out infinite;
+}
+
+@keyframes pk-shake {
+  0%,
+  58%,
+  100% {
+    transform: rotate(0deg);
+  }
+  65% {
+    transform: rotate(-6deg);
+  }
+  72% {
+    transform: rotate(6deg);
+  }
+  79% {
+    transform: rotate(-5deg);
+  }
+  86% {
+    transform: rotate(4deg);
+  }
+}
+
+/* Gengar slips out of the world for a moment and comes back. */
+[data-poke='on'] .pk-phases {
+  animation: pk-phase 5.6s ease-in-out infinite;
+}
+
+@keyframes pk-phase {
+  0%,
+  68%,
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  80% {
+    opacity: 0.3;
+    transform: translateY(4px) scaleY(0.93);
+  }
+  90% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+/* Jigglypuff is a balloon and should behave like one. */
+[data-poke='on'] .pk-jiggles {
+  transform-origin: bottom center;
+  animation: pk-jiggle 3.1s ease-in-out infinite;
+}
+
+@keyframes pk-jiggle {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.1, 0.91);
+  }
+  56% {
+    transform: scale(0.92, 1.09);
+  }
+  78% {
+    transform: scale(1.04, 0.97);
+  }
+}
+
+/* Ditto has no skeleton to speak of. */
+[data-poke='on'] .pk-wobbles {
+  transform-origin: bottom center;
+  animation: pk-wobble 2.5s ease-in-out infinite;
+}
+
+@keyframes pk-wobble {
+  0%,
+  100% {
+    transform: skewX(0deg) scale(1, 1);
+  }
+  25% {
+    transform: skewX(4.5deg) scale(1.05, 0.95);
+  }
+  75% {
+    transform: skewX(-4.5deg) scale(0.96, 1.04);
+  }
+}
+
+/* Voltorb is always about to do something it should not. */
+[data-poke='on'] .pk-rolls {
+  animation: pk-roll 6.3s ease-in-out infinite;
+}
+
+@keyframes pk-roll {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  69% {
+    transform: rotate(-15deg);
+  }
+  78% {
+    transform: rotate(15deg);
+  }
+  87% {
+    transform: rotate(-7deg);
+  }
+}
+
+/* ---------------------------------------------------------------- effects */
+
+/*
+ * Emitted by the sprite's wrapper rather than by the SVG, so they are free to
+ * leave the viewBox — a sweat drop that stops at the edge of the box is a
+ * rectangle with a drop in it.
+ */
+.pk-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pk-fx i {
+  position: absolute;
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0;
+}
+
+.pk-sweat i {
+  width: 5px;
+  height: 6px;
+  /* a teardrop: round at the bottom, pinched at the top */
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: #7fc4e8;
+  box-shadow: 0 0 0 1px #2b2b33;
+}
+.pk-sweat i:nth-child(1) {
+  left: -3px;
+  top: 16%;
+}
+.pk-sweat i:nth-child(2) {
+  right: -3px;
+  top: 10%;
+}
+
+[data-poke='on'] .pk-sweat i {
+  animation: pk-drip 2.7s ease-in infinite;
+}
+[data-poke='on'] .pk-sweat i:nth-child(2) {
+  animation-delay: 0.45s;
+}
+
+@keyframes pk-drip {
+  0%,
+  58% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  66% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(13px) scale(0.85);
+  }
+}
+
+.pk-notes i {
+  color: var(--accent);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.pk-notes i:nth-child(1) {
+  right: -6px;
+  top: 14%;
+}
+.pk-notes i:nth-child(2) {
+  right: -12px;
+  top: 2%;
+  font-size: 8px;
+}
+
+[data-poke='on'] .pk-notes i {
+  animation: pk-note 3.1s ease-out infinite;
+}
+[data-poke='on'] .pk-notes i:nth-child(2) {
+  animation-delay: 0.7s;
+}
+
+@keyframes pk-note {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) rotate(-8deg);
+  }
+  22% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -18px) rotate(16deg);
+  }
+}
+
+/* A gleam crossing the sprite — Meowth's coin, mostly. */
+.pk-gleam {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pk-gleam::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -60%;
+  width: 34%;
+  height: 140%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+  transform: skewX(-18deg);
+}
+
+[data-poke='on'] .pk-gleam::after {
+  animation: pk-gleam 5.2s ease-in-out infinite;
+}
+
+@keyframes pk-gleam {
+  0%,
+  72% {
+    left: -60%;
+  }
+  88%,
+  100% {
+    left: 120%;
+  }
+}
+
+/* ------------------------------------------------------------- evolution */
+
+/*
+ * The white-out when the sidebar creature changes. PokeStrip keys this element
+ * on the species index, so React replaces it and the animation replays —
+ * restarting a CSS animation on a surviving element otherwise needs a forced
+ * reflow, and a key is the honest version of the same trick.
+ */
+.pk-evolve {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pk-evolve::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+}
+
+[data-poke='on'] .pk-evolve::after {
+  animation: pk-evolve-flash 0.55s ease-out 1;
+}
+
+@keyframes pk-evolve-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  35% {
+    opacity: 0.85;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* ---------------------------------------------------------------- parade */
+
+/*
+ * A line of creatures crossing the panel header once, when a search lands a
+ * good haul. It runs once and stops: a parade that looped would be wallpaper,
+ * and wallpaper over a row count is worse than nothing.
+ */
+.pk-parade {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pk-parade > span {
+  position: absolute;
+  bottom: 0;
+  left: -40px;
+}
+
+[data-poke='on'] .pk-parade > span {
+  animation: pk-dash 3.3s linear 1 forwards;
+}
+[data-poke='on'] .pk-parade > span:nth-child(2) {
+  animation-delay: 0.3s;
+}
+[data-poke='on'] .pk-parade > span:nth-child(3) {
+  animation-delay: 0.62s;
+}
+[data-poke='on'] .pk-parade > span:nth-child(4) {
+  animation-delay: 0.91s;
+}
+
+[data-poke='on'] .pk-parade .pk-walker-bob {
+  animation: pk-trot 0.3s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------ small flourishes */
+
+/* The marker on a nav item spins while you are about to click it. */
+[data-poke='on'] .nav-item:hover .pokeball {
+  animation: poke-spin 0.8s linear infinite;
+}
+
+/* The chip beside a success notice. The summary it sits next to is untouched. */
+.pk-chip {
+  display: none;
+}
+[data-poke='on'] .pk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 1px 9px 1px 6px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--poke-ink);
+  background: var(--poke-gold);
+  animation: poke-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+/* Flavour under an empty state. Added to the real message, never replacing it. */
+.pk-flavour {
+  display: none;
+}
+[data-poke='on'] .pk-flavour {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
 /* -------------------------------------------------------- reduced motion */
 
 /*
@@ -695,8 +1112,34 @@
   [data-poke='on'] .pk-runner > span,
   [data-poke='on'] .pk-runner .pk-walker-bob,
   [data-poke='on'] .pk-zzz span,
-  [data-poke='on'] .pk-mascot:hover .pk {
+  [data-poke='on'] .pk-mascot:hover .pk,
+  [data-poke='on'] .pk-floats,
+  [data-poke='on'] .pk-flops,
+  [data-poke='on'] .pk-confused.pk-idle .pk-head,
+  [data-poke='on'] .pk-phases,
+  [data-poke='on'] .pk-jiggles,
+  [data-poke='on'] .pk-wobbles,
+  [data-poke='on'] .pk-rolls,
+  [data-poke='on'] .pk-sweat i,
+  [data-poke='on'] .pk-notes i,
+  [data-poke='on'] .pk-gleam::after,
+  [data-poke='on'] .pk-evolve::after,
+  [data-poke='on'] .pk-parade > span,
+  [data-poke='on'] .pk-parade .pk-walker-bob,
+  [data-poke='on'] .nav-item:hover .pokeball,
+  [data-poke='on'] .pk-chip {
     animation: none;
+  }
+
+  /* Gengar's phase leaves it mid-fade without the animation to finish. */
+  [data-poke='on'] .pk-phases {
+    opacity: 1;
+  }
+
+  /* The parade starts off-screen and is carried on by its animation, so with
+     the motion gone it would sit at left:-40px forever, present but invisible. */
+  [data-poke='on'] .pk-parade {
+    display: none;
   }
 
   /* The emerge animation is what makes the wild creature visible at all, so

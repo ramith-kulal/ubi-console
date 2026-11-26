@@ -2,18 +2,18 @@
  * Pokemon.js — the sprite registry for Poké mode.
  *
  * Each creature is inline SVG on a 64×64 viewBox, drawn as original stylised
- * shapes rather than traced artwork, and all six are drawn to one contract so
- * they read as a set: flat fills from a fixed palette, a 2px #2b2b33 outline on
- * every major shape, and nothing touching the edge of the box.
+ * shapes rather than traced artwork, and all of them are drawn to one contract
+ * so they read as a set: flat fills from a fixed palette, a 2px #2b2b33 outline
+ * on every major shape, and nothing touching the edge of the box.
  *
  * The parts are grouped — `.pk-body`, `.pk-tail`, `.pk-head`, in that paint
  * order — and that grouping is load-bearing. app/poke-sprites.css animates the
- * groups on separate timings, which is what makes a creature look like it is
- * breathing rather than like a picture being scaled. Keep the group names if
- * you add one.
+ * groups on deliberately mismatched periods, which is what makes a creature
+ * look like it is breathing rather than like a picture being scaled. Keep the
+ * group names if you add one.
  *
- * Everything here is decoration: the sprite is always aria-hidden and never the
- * only thing saying something. Whatever a creature is reacting to is in the
+ * Everything here is decoration: the sprite is always aria-hidden and is never
+ * the only thing saying something. Whatever a creature is reacting to is in the
  * text beside it. With Poké mode off, poke-sprites.css hides them entirely.
  */
 
@@ -178,8 +178,33 @@ const SPRITES = {
   ),
 };
 
+/**
+ * How each species behaves.
+ *
+ * `behaviour` is a class from poke-sprites.css that goes on the <svg> itself,
+ * so motion travels with the species instead of being repeated at every call
+ * site. `floats` tells a caller the creature has no ground contact — the
+ * sidebar patrol uses it to withhold the trot, because something hovering that
+ * also bounces on an invisible floor looks broken rather than airborne. The
+ * rest name wrapper effects, which live outside the SVG so they are free to
+ * leave the viewBox.
+ */
+const TRAITS = {
+  pikachu: { sparks: true },
+  charmander: {},
+  bulbasaur: {},
+  squirtle: {},
+  eevee: {},
+  snorlax: {},
+};
+
 /** Display order, also the order PokeStrip cycles through. */
 export const SPECIES = Object.keys(SPRITES);
+
+/** Behaviour and effects for one species; always an object, never undefined. */
+export function traitsFor(name) {
+  return TRAITS[name] || {};
+}
 
 /** "pikachu" -> "Pikachu", for the labels that carry the meaning. */
 export function speciesLabel(name) {
@@ -192,9 +217,9 @@ export function speciesLabel(name) {
  *
  * Deterministic on purpose. A random species would differ between the server
  * render and the client one, and React would log a hydration mismatch on every
- * load — an expensive warning to pay for a joke. Hashing the table name also
- * means a given table always shows the same creature, which turns the sprite
- * into a weak landmark instead of noise.
+ * load — an expensive warning to pay for a joke. Hashing the seed also means a
+ * given table always shows the same creature, which turns the sprite into a
+ * weak landmark instead of noise.
  */
 export function speciesFor(seed) {
   const text = String(seed ?? '');
@@ -203,6 +228,47 @@ export function speciesFor(seed) {
     hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
   }
   return SPECIES[hash % SPECIES.length];
+}
+
+/**
+ * The effects that belong to a species — Pikachu's sparks, Psyduck's sweat,
+ * Jigglypuff's notes, the gleam off Meowth's coin.
+ *
+ * Rendered as a sibling of the sprite rather than inside it, because an SVG
+ * clips to its viewBox and half the point of a sweat drop is that it falls out
+ * of the frame. The caller supplies the positioned wrapper.
+ */
+export function PokemonFx({ name }) {
+  const traits = traitsFor(name);
+
+  return (
+    <>
+      {traits.sparks ? (
+        <span className="pk-fx pk-sparks" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      ) : null}
+
+      {traits.sweat ? (
+        <span className="pk-fx pk-sweat" aria-hidden="true">
+          <i />
+          <i />
+        </span>
+      ) : null}
+
+      {traits.notes ? (
+        <span className="pk-fx pk-notes" aria-hidden="true">
+          <i>♪</i>
+          <i>♫</i>
+        </span>
+      ) : null}
+
+      {traits.gleam ? <span className="pk-gleam" aria-hidden="true" /> : null}
+    </>
+  );
 }
 
 /**
@@ -215,7 +281,9 @@ export default function Pokemon({ name, size = 32, idle = false, className = '' 
   const sprite = SPRITES[name];
   if (!sprite) return null;
 
-  const classes = ['pk', idle ? 'pk-idle' : '', className].filter(Boolean).join(' ');
+  const classes = ['pk', idle ? 'pk-idle' : '', traitsFor(name).behaviour || '', className]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <svg
