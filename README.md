@@ -270,7 +270,9 @@ scripts/gen-tables.js       generates data/tables.json from ubi-backend
 
 app/globals.css             the console: layout, density, colour-as-meaning
 app/poke-theme.css          Poké mode, layered on top of it — additive only
+app/poke-sprites.css        the creatures and every animation they have
 app/components/PokeBall.js  the themed marker (bullet, spinner, success cue)
+app/components/Pokemon.js   the six inline-SVG sprites + speciesFor()
 ```
 
 State lives on disk by design: `users.json`, `saved-queries.json`, per-release
@@ -292,6 +294,23 @@ decoration on top, so deleting that file and its import in
 - **Nothing animated sits between a person and a confirmation.** The motion is on chrome,
   empty states and the post-search flourish — never on a preview, a statement, or a
   button that is about to change a row.
+
+**The creatures.** Six sprites — Pikachu, Charmander, Bulbasaur, Squirtle, Eevee and
+Snorlax — live in [app/components/Pokemon.js](app/components/Pokemon.js) as inline SVG on
+a 64×64 viewBox, drawn as original stylised shapes to one shared contract (flat fills, a
+2px outline on every major shape, nothing touching the edge of the box). Each one's parts
+are grouped `.pk-body` / `.pk-tail` / `.pk-head` in that paint order, and that grouping is
+load-bearing: [app/poke-sprites.css](app/poke-sprites.css) animates the groups on
+deliberately mismatched periods (2.9s, 3.7s, 1.7s), which is what makes a creature look
+like it is breathing instead of like a picture being scaled. Keep the group names if you
+add one.
+
+Where they turn up: one walks the grass at the bottom of the sidebar (click it for the
+next species), one runs across the panel header while a search is out, one is caught by
+the thrown ball in the `Gotcha!` badge, and one rises out of the tall grass on an empty
+result — Snorlax, asleep, when the table itself is empty. Species are chosen by hashing
+the table name (`speciesFor`), never randomly: a random pick would differ between the
+server and client renders and log a hydration mismatch on every load.
 
 The toggle in the topbar writes `data-poke="off"` on `<html>` and remembers it in
 `localStorage`, per browser. An inline script in the root layout re-applies the choice

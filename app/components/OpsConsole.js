@@ -24,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import JsonDrawer from './JsonDrawer';
 import PokeBall from './PokeBall';
+import Pokemon, { speciesFor } from './Pokemon';
 
 const TABLE_LABELS = {
   APPLICANTS_NEW_LOAN_CASES: 'New loan cases',
@@ -167,6 +168,9 @@ export default function OpsConsole() {
           setGotcha({
             id: Date.now(),
             text: `Gotcha! ${data.rowCount} row${data.rowCount === 1 ? '' : 's'} caught`,
+            // Carried on the object, not recomputed in render: the creature
+            // must not change underneath the animation that is playing.
+            species: speciesFor(data.table || tableKey),
           });
         }
       } catch (err) {
@@ -230,6 +234,15 @@ export default function OpsConsole() {
   }, [tableKey, statusAction, deleteAction, hasMenu]);
 
   const template = columns.map((c) => c.width).join(' ');
+
+  /**
+   * Which creature turns up in an empty result.
+   *
+   * A table with nothing in it at all gets Snorlax, asleep. A search that found
+   * nothing gets whatever that table hashes to — stable, so a given table keeps
+   * the same creature and the sprite works as a weak landmark.
+   */
+  const wildSpecies = value ? speciesFor(physicalTable || tableKey) : 'snorlax';
 
   /**
    * Every action is opened with its parameter already chosen, so the dialog has
@@ -430,9 +443,19 @@ export default function OpsConsole() {
       </div>
 
       {gotcha ? (
-        <div className="poke-gotcha" key={gotcha.id} role="status">
-          <PokeBall size={17} wiggle />
+        <div className="poke-gotcha pk-catch" key={gotcha.id} role="status">
+          {/* The throw and the wiggle come from .pk-catch, so no wiggle prop. */}
+          <PokeBall size={17} />
+          <span className="pk-burst" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
           <span>{gotcha.text}</span>
+          <Pokemon name={gotcha.species} size={22} idle />
         </div>
       ) : null}
 
@@ -465,13 +488,39 @@ export default function OpsConsole() {
           </span>
           <span className="topbar-spacer" />
           {result ? <span className="mono-sm faint">{result.elapsedMs} ms</span> : null}
+
+          {/* A second reading of a state the spinning ball already gives. */}
+          {busy ? (
+            <span className="pk-runner" aria-hidden="true">
+              <span>
+                <span className="pk-walker-bob">
+                  <Pokemon name="pikachu" size={19} />
+                </span>
+              </span>
+            </span>
+          ) : null}
         </div>
 
         {!result || result.rowCount === 0 ? (
-          <div className="empty">
+          <div className={`empty${busy ? '' : ' empty-wild'}`}>
             {busy ? (
               'Searching…'
-            ) : value ? (
+            ) : (
+              <>
+                {/* An empty table is asleep; a search that missed is a patch
+                    of grass with something in it that is not what you wanted. */}
+                <div className="pk-scene" aria-hidden="true">
+                  <Pokemon name={wildSpecies} size={46} idle />
+                  {wildSpecies === 'snorlax' ? (
+                    <span className="pk-zzz">
+                      <span>z</span>
+                      <span>z</span>
+                      <span>z</span>
+                    </span>
+                  ) : null}
+                  <div className="pk-scene-grass" />
+                </div>
+                {value ? (
               <>
                 No row where <span className="mono">{field}</span> is “{value}”.
                 <div className="faint" style={{ marginTop: 5 }}>
@@ -484,8 +533,10 @@ export default function OpsConsole() {
                   </div>
                 ) : null}
               </>
-            ) : (
-              `No rows in ${physicalTable || 'this table'}.`
+                ) : (
+                  `No rows in ${physicalTable || 'this table'}.`
+                )}
+              </>
             )}
           </div>
         ) : (

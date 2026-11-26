@@ -1,0 +1,713 @@
+/*
+ * poke-sprites.css — the creatures, and everything that makes them move.
+ *
+ * Split from poke-theme.css on the same principle that file is split from
+ * globals.css: that one re-skins the console, this one adds inhabitants. Both
+ * are gated on `data-poke="on"`, and with Poké mode off every creature is
+ * `display: none` — they are the skin, not the tool.
+ *
+ * Each sprite is inline SVG on a 64×64 viewBox with its parts grouped as
+ * `.pk-head`, `.pk-body` and `.pk-tail` (see app/components/Pokemon.js). That
+ * grouping is the whole reason the motion here reads as alive rather than as a
+ * bouncing picture: a head that nods on its own timing over a body that
+ * breathes on another looks like an animal, and two shapes translating in
+ * lockstep never does.
+ *
+ * Three rules, same as the skin:
+ *
+ *   - Nothing animated goes between a person and a confirmation. Creatures live
+ *     in the sidebar, in empty states and in the after-the-fact flourish. None
+ *     appears in a preview, a statement, or a delete dialog.
+ *   - No creature is ever the only thing saying something. Every one sits
+ *     beside text that carries the meaning on its own.
+ *   - Every animation here is listed in the reduced-motion block at the end.
+ *     One block, so it cannot drift out of sync with what is above it.
+ */
+
+/* ------------------------------------------------------------------ sprite */
+
+.pk {
+  display: inline-block;
+  flex: none;
+  width: var(--pk-size, 32px);
+  height: var(--pk-size, 32px);
+  /* The flame, tail and spark effects deliberately reach past the viewBox. */
+  overflow: visible;
+}
+
+/* The creatures ARE the skin. With it off they leave entirely rather than
+   sitting there as grey blobs. */
+[data-poke='off'] .pk,
+[data-poke='off'] .pk-strip,
+[data-poke='off'] .pk-scene,
+[data-poke='off'] .pk-sparks {
+  display: none;
+}
+
+/*
+ * SVG groups need both of these or a transform resolves against the user space
+ * origin — the corner of the viewBox — and a 3° "nod" throws the head off the
+ * canvas instead of tilting it.
+ */
+.pk .pk-head,
+.pk .pk-body,
+.pk .pk-tail {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* A tail pivots where it meets the body, not at the middle of its own box. */
+.pk .pk-tail {
+  transform-origin: 20% 80%;
+}
+
+/* ------------------------------------------------------------------- idle */
+
+/*
+ * Deliberately mismatched periods (2.9s / 3.7s / 1.7s). Shared timing makes
+ * six creatures pulse as one organism, which is exactly the thing that looks
+ * mechanical; coprime-ish periods keep them drifting out of step forever.
+ */
+[data-poke='on'] .pk-idle .pk-body {
+  animation: pk-breathe 2.9s ease-in-out infinite;
+}
+[data-poke='on'] .pk-idle .pk-head {
+  animation: pk-nod 3.7s ease-in-out infinite;
+}
+[data-poke='on'] .pk-idle .pk-tail {
+  animation: pk-wag 1.7s ease-in-out infinite;
+}
+
+@keyframes pk-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04, 0.97);
+  }
+}
+
+@keyframes pk-nod {
+  0%,
+  62%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  70% {
+    transform: translateY(-1px) rotate(-5deg);
+  }
+  82% {
+    transform: translateY(-1px) rotate(4deg);
+  }
+}
+
+@keyframes pk-wag {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+/* A happy hop, for hover and for landing a catch. */
+[data-poke='on'] .pk-hop {
+  animation: pk-hop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 2;
+}
+
+@keyframes pk-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  18% {
+    transform: translateY(0) scaleY(0.84);
+  }
+  50% {
+    transform: translateY(-8px) scaleY(1.08);
+  }
+  80% {
+    transform: translateY(0) scaleY(0.92);
+  }
+}
+
+/* -------------------------------------------------------------- the patrol */
+
+/*
+ * The strip along the bottom of the sidebar: a band of grass with one creature
+ * walking it. Three nested elements because each level owns exactly ONE
+ * transform — translate, then flip, then bob. Stacking all three in a single
+ * `animation:` list does not compose, it just lets the last one win.
+ */
+.pk-strip {
+  position: relative;
+  height: 46px;
+  /* auto top margin: the sidebar is a flex column, so this pins the grass to
+     the bottom of it however many nav items are above. */
+  margin: auto 2px 2px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  overflow: hidden;
+  user-select: none;
+}
+
+.pk-grass {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 13px;
+  background:
+    radial-gradient(5px 9px at 6px 13px, color-mix(in srgb, var(--ok) 42%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 11px at 22px 13px, color-mix(in srgb, var(--ok) 32%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 8px at 38px 13px, color-mix(in srgb, var(--ok) 46%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 12px at 54px 13px, color-mix(in srgb, var(--ok) 30%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 9px at 70px 13px, color-mix(in srgb, var(--ok) 40%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 11px at 86px 13px, color-mix(in srgb, var(--ok) 34%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 8px at 102px 13px, color-mix(in srgb, var(--ok) 44%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 12px at 118px 13px, color-mix(in srgb, var(--ok) 28%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 9px at 134px 13px, color-mix(in srgb, var(--ok) 38%, transparent) 60%, transparent 62%),
+    radial-gradient(5px 10px at 150px 13px, color-mix(in srgb, var(--ok) 32%, transparent) 60%, transparent 62%);
+  background-repeat: no-repeat;
+}
+
+[data-poke='on'] .pk-grass {
+  animation: pk-rustle 5.5s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes pk-rustle {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  30% {
+    transform: skewX(-3.5deg);
+  }
+  65% {
+    transform: skewX(3deg);
+  }
+}
+
+/* A button, not a div: clicking it swaps the creature, so it has to be
+   reachable from the keyboard and announce itself. */
+.pk-walker {
+  position: absolute;
+  bottom: 7px;
+  left: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+.pk-walker:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+[data-poke='on'] .pk-walker {
+  animation: pk-patrol 19s ease-in-out infinite;
+}
+/* steps(1): the turn should be an instant about-face at each end, not a
+   creature smoothly inverting itself through zero width on the way back. */
+[data-poke='on'] .pk-walker-flip {
+  display: block;
+  animation: pk-patrol-flip 19s steps(1, end) infinite;
+}
+[data-poke='on'] .pk-walker-bob {
+  display: block;
+  animation: pk-trot 0.42s ease-in-out infinite;
+}
+
+@keyframes pk-patrol {
+  0% {
+    transform: translateX(4px);
+  }
+  /* The pauses at 42–50% and 92–100% are where it stops to look around. */
+  42%,
+  50% {
+    transform: translateX(118px);
+  }
+  92%,
+  100% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes pk-patrol-flip {
+  0% {
+    transform: scaleX(1);
+  }
+  46% {
+    transform: scaleX(-1);
+  }
+  96% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pk-trot {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+/* It stops trotting while it is standing still at either end. */
+[data-poke='on'] .pk-walker-pause .pk-walker-bob {
+  animation: none;
+}
+
+.pk-strip-label {
+  position: absolute;
+  inset: 0 4px auto auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ tall grass */
+
+/*
+ * The empty state. A creature rises out of the grass, looks around, and ducks
+ * back down — on a 7s cycle with a long tail of nothing, so it reads as a wild
+ * encounter rather than a metronome.
+ */
+.pk-scene {
+  position: relative;
+  width: 132px;
+  height: 62px;
+  margin: 0 auto 10px;
+}
+
+.pk-scene .pk {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  margin-left: calc(var(--pk-size, 44px) / -2);
+}
+
+[data-poke='on'] .pk-scene .pk {
+  animation: pk-emerge 7s ease-in-out infinite;
+}
+
+/* The grass has to paint OVER the creature for it to duck behind it. */
+.pk-scene-grass {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 22px;
+  z-index: 2;
+  background:
+    radial-gradient(7px 15px at 10px 22px, color-mix(in srgb, var(--ok) 52%, transparent) 60%, transparent 62%),
+    radial-gradient(7px 20px at 28px 22px, color-mix(in srgb, var(--ok) 38%, transparent) 60%, transparent 62%),
+    radial-gradient(7px 13px at 46px 22px, color-mix(in srgb, var(--ok) 58%, transparent) 60%, transparent 62%),
+    radial-gradient(7px 19px at 64px 22px, color-mix(in srgb, var(--ok) 42%, transparent) 60%, transparent 62%),
+    radial-gradient(7px 15px at 82px 22px, color-mix(in srgb, var(--ok) 54%, transparent) 60%, transparent 62%),
+    radial-gradient(7px 20px at 100px 22px, color-mix(in srgb, var(--ok) 36%, transparent) 60%, transparent 62%),
+    radial-gradient(7px 14px at 118px 22px, color-mix(in srgb, var(--ok) 50%, transparent) 60%, transparent 62%);
+  background-repeat: no-repeat;
+  transform-origin: bottom center;
+}
+
+[data-poke='on'] .pk-scene-grass {
+  animation: pk-rustle 4.3s ease-in-out infinite;
+}
+
+@keyframes pk-emerge {
+  0%,
+  8% {
+    transform: translateY(26px) scale(0.9);
+    opacity: 0;
+  }
+  18%,
+  62% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  74%,
+  100% {
+    transform: translateY(26px) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* The ball already drawn by poke-theme.css would sit on top of the scene. */
+[data-poke='on'] .empty-wild::before {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- sparks */
+
+/*
+ * Electric crackle. Fires for ~1s out of every 9, which is short enough a duty
+ * cycle to read as spontaneous instead of as a loop.
+ */
+.pk-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pk-sparks i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--poke-gold);
+  box-shadow: 0 0 6px var(--poke-gold);
+  opacity: 0;
+}
+
+.pk-sparks i:nth-child(1) {
+  left: -4px;
+  top: 32%;
+}
+.pk-sparks i:nth-child(2) {
+  right: -4px;
+  top: 24%;
+}
+.pk-sparks i:nth-child(3) {
+  left: 42%;
+  top: -5px;
+}
+.pk-sparks i:nth-child(4) {
+  right: 6%;
+  bottom: -4px;
+}
+
+[data-poke='on'] .pk-sparks i {
+  animation: pk-spark 9s ease-out infinite;
+}
+[data-poke='on'] .pk-sparks i:nth-child(2) {
+  animation-delay: 0.1s;
+}
+[data-poke='on'] .pk-sparks i:nth-child(3) {
+  animation-delay: 0.22s;
+}
+[data-poke='on'] .pk-sparks i:nth-child(4) {
+  animation-delay: 0.32s;
+}
+
+/* Rides on a parent's :hover so a deliberate poke always crackles, rather than
+   leaving the user waiting out the 9s cycle. */
+[data-poke='on'] .pk-zap:hover .pk-sparks i {
+  animation: pk-spark 0.6s ease-out 1;
+}
+
+@keyframes pk-spark {
+  0%,
+  88% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  90% {
+    opacity: 1;
+    transform: scale(1.5);
+  }
+  94% {
+    opacity: 0.8;
+    transform: scale(0.9) translateY(-3px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.4) translateY(-7px);
+  }
+}
+
+/* ------------------------------------------------------------ the catch */
+
+/*
+ * The Gotcha badge. The ball arcs in from the left, wiggles the way a ball
+ * wiggles, and bursts — then the creature appears beside it, caught.
+ */
+.pk-catch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+[data-poke='on'] .pk-catch .pokeball {
+  animation:
+    pk-throw 0.42s cubic-bezier(0.3, 0.1, 0.4, 1),
+    poke-wiggle 0.42s ease-in-out 0.42s 3;
+}
+
+@keyframes pk-throw {
+  0% {
+    transform: translate(-26px, -16px) rotate(-220deg) scale(0.7);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+/* The star burst at the moment it clicks shut. */
+.pk-burst {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  pointer-events: none;
+}
+
+.pk-burst i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+}
+
+[data-poke='on'] .pk-burst i {
+  animation: pk-burst 0.5s ease-out 1.6s 1;
+}
+.pk-burst i:nth-child(1) {
+  --bx: -17px;
+  --by: -12px;
+}
+.pk-burst i:nth-child(2) {
+  --bx: 17px;
+  --by: -11px;
+}
+.pk-burst i:nth-child(3) {
+  --bx: -13px;
+  --by: 13px;
+}
+.pk-burst i:nth-child(4) {
+  --bx: 15px;
+  --by: 13px;
+}
+.pk-burst i:nth-child(5) {
+  --bx: 0px;
+  --by: -19px;
+}
+.pk-burst i:nth-child(6) {
+  --bx: 0px;
+  --by: 18px;
+}
+
+@keyframes pk-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bx), var(--by)) scale(0.2);
+  }
+}
+
+/* The creature turns up once the ball has stopped wiggling. */
+[data-poke='on'] .pk-catch .pk {
+  animation: pk-caught 0.46s cubic-bezier(0.2, 1.5, 0.4, 1) 1.68s both;
+}
+
+@keyframes pk-caught {
+  from {
+    transform: translateY(6px) scale(0.5) rotate(-12deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------ the search */
+
+/*
+ * While a search is running, something runs across the panel header — the
+ * progress cue that already existed (the spinning ball in the button) with a
+ * second, funnier reading of the same state.
+ */
+.pk-runner {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/*
+ * `left`, not translateX: a percentage translate resolves against the sprite's
+ * own width, so it would travel 20px and stop. Against the container, `left`
+ * is the measurement that actually means "the other side of the panel".
+ */
+.pk-runner > span {
+  position: absolute;
+  bottom: 0;
+  left: -34px;
+}
+
+[data-poke='on'] .pk-runner > span {
+  animation: pk-dash 2.1s linear infinite;
+}
+[data-poke='on'] .pk-runner .pk-walker-bob {
+  animation: pk-trot 0.26s ease-in-out infinite;
+}
+
+/* The header has to be a containing block for the runner to cross it. */
+[data-poke='on'] .panel-head {
+  position: relative;
+}
+
+@keyframes pk-dash {
+  0% {
+    left: -34px;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------- sleeping */
+
+/* Snorlax, for a table with nothing in it at all. */
+.pk-zzz {
+  position: absolute;
+  right: -2px;
+  top: -4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.pk-zzz span {
+  position: absolute;
+  opacity: 0;
+}
+.pk-zzz span:nth-child(1) {
+  left: 0;
+}
+.pk-zzz span:nth-child(2) {
+  left: 7px;
+  font-size: 9px;
+}
+.pk-zzz span:nth-child(3) {
+  left: 13px;
+  font-size: 7px;
+}
+
+[data-poke='on'] .pk-zzz span {
+  animation: pk-float-z 3.6s ease-out infinite;
+}
+[data-poke='on'] .pk-zzz span:nth-child(2) {
+  animation-delay: 0.6s;
+}
+[data-poke='on'] .pk-zzz span:nth-child(3) {
+  animation-delay: 1.2s;
+}
+
+@keyframes pk-float-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.6);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(9px, -16px) scale(1.1);
+  }
+}
+
+/* --------------------------------------------------------- login mascot */
+
+.pk-login-mascot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+/* ------------------------------------------------------- the brand mascot */
+
+.pk-mascot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+[data-poke='on'] .pk-mascot:hover .pk {
+  animation: pk-hop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 2;
+}
+
+/* ------------------------------------------------------- type-coloured tags */
+
+/* Tags already carry meaning by colour; Poké mode just gives each one the
+   roundness of a type badge. The hues are unchanged. */
+[data-poke='on'] .tag {
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* -------------------------------------------------------- reduced motion */
+
+/*
+ * Every animation in this file, in one block. The creatures stay — they are
+ * drawings, and a still drawing bothers nobody — but nothing moves.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-poke='on'] .pk-idle .pk-body,
+  [data-poke='on'] .pk-idle .pk-head,
+  [data-poke='on'] .pk-idle .pk-tail,
+  [data-poke='on'] .pk-hop,
+  [data-poke='on'] .pk-grass,
+  [data-poke='on'] .pk-walker,
+  [data-poke='on'] .pk-walker-flip,
+  [data-poke='on'] .pk-walker-bob,
+  [data-poke='on'] .pk-scene .pk,
+  [data-poke='on'] .pk-scene-grass,
+  [data-poke='on'] .pk-sparks i,
+  [data-poke='on'] .pk-zap:hover .pk-sparks i,
+  [data-poke='on'] .pk-catch .pokeball,
+  [data-poke='on'] .pk-catch .pk,
+  [data-poke='on'] .pk-burst i,
+  [data-poke='on'] .pk-runner > span,
+  [data-poke='on'] .pk-runner .pk-walker-bob,
+  [data-poke='on'] .pk-zzz span,
+  [data-poke='on'] .pk-mascot:hover .pk {
+    animation: none;
+  }
+
+  /* The emerge animation is what makes the wild creature visible at all, so
+     without it the sprite has to be placed where it lands. */
+  [data-poke='on'] .pk-scene .pk {
+    transform: none;
+    opacity: 1;
+  }
+
+  /* Same for the caught creature, which is otherwise held hidden by `both`. */
+  [data-poke='on'] .pk-catch .pk {
+    opacity: 1;
+  }
+}

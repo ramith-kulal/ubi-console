@@ -12,6 +12,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import PokeBall from './PokeBall';
 import PokeToggle from './PokeToggle';
+import PokeStrip from './PokeStrip';
+import Pokemon from './Pokemon';
 
 const NAV = [
   { href: '/', label: 'Operations', icon: '▸' },
@@ -39,6 +41,16 @@ export default function Shell({ username, children }) {
         <span className="brand">
           <PokeBall size={15} className="brand-ball" />
           UBI Ops
+        </span>
+
+        <span className="pk-mascot pk-zap" title="Hello">
+          <Pokemon name="pikachu" size={23} idle />
+          <span className="pk-sparks" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
         </span>
 
         <span className="env-badge" title="Non-production. UAT instance ip-172-31-21-69.">
@@ -103,6 +115,9 @@ export default function Shell({ username, children }) {
           <div className="nav-item disabled" style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>
             127.0.0.1:4300
           </div>
+
+          {/* Pinned to the bottom of the column by its own auto top margin. */}
+          <PokeStrip />
         </nav>
 
         <main className="main">{children}</main>

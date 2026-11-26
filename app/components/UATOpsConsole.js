@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import JsonDrawer from './JsonDrawer';
 import PokeBall from './PokeBall';
+import Pokemon, { speciesFor } from './Pokemon';
 
 /* ------------------------------------------------------------------ constants */
 
@@ -245,6 +246,9 @@ export default function UATOpsConsole() {
 
   const template = columns.map((c) => c.width).join(' ');
 
+  /** Snorlax for a table with nothing in it; otherwise whatever it hashes to. */
+  const wildSpecies = value ? speciesFor(physicalTable || tableKey) : 'snorlax';
+
   /* ---------------------------------------------------------------- search / data load */
   const load = useCallback(
     async (filterValue, requestedLimit) => {
@@ -318,6 +322,9 @@ export default function UATOpsConsole() {
           setGotcha({
             id: Date.now(),
             text: `Gotcha! ${count} row${count === 1 ? '' : 's'} caught`,
+            // Carried on the object so the creature cannot change underneath
+            // the animation that is already playing.
+            species: speciesFor(data.physicalTable || tableKey),
           });
         }
         setPhysicalTable(data.physicalTable || null);
@@ -616,9 +623,19 @@ export default function UATOpsConsole() {
       </div>
 
       {gotcha ? (
-        <div className="poke-gotcha" key={gotcha.id} role="status">
-          <PokeBall size={17} wiggle />
+        <div className="poke-gotcha pk-catch" key={gotcha.id} role="status">
+          {/* The throw and the wiggle come from .pk-catch, so no wiggle prop. */}
+          <PokeBall size={17} />
+          <span className="pk-burst" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
           <span>{gotcha.text}</span>
+          <Pokemon name={gotcha.species} size={22} idle />
         </div>
       ) : null}
 
@@ -653,13 +670,37 @@ export default function UATOpsConsole() {
           {elapsedMs != null ? (
             <span className="mono-sm faint">{elapsedMs} ms</span>
           ) : null}
+
+          {/* A second reading of a state the spinning ball already gives. */}
+          {busy ? (
+            <span className="pk-runner" aria-hidden="true">
+              <span>
+                <span className="pk-walker-bob">
+                  <Pokemon name="pikachu" size={19} />
+                </span>
+              </span>
+            </span>
+          ) : null}
         </div>
 
         {!rows || rowCount === 0 ? (
-          <div className="empty">
+          <div className={`empty${busy ? '' : ' empty-wild'}`}>
             {busy ? (
               'Searching…'
-            ) : value ? (
+            ) : (
+              <>
+                <div className="pk-scene" aria-hidden="true">
+                  <Pokemon name={wildSpecies} size={46} idle />
+                  {wildSpecies === 'snorlax' ? (
+                    <span className="pk-zzz">
+                      <span>z</span>
+                      <span>z</span>
+                      <span>z</span>
+                    </span>
+                  ) : null}
+                  <div className="pk-scene-grass" />
+                </div>
+                {value ? (
               <>
                 No row where <span className="mono">{field}</span> is &ldquo;{value}&rdquo;.
                 <div className="faint" style={{ marginTop: 5 }}>
@@ -672,8 +713,10 @@ export default function UATOpsConsole() {
                   </div>
                 ) : null}
               </>
-            ) : (
-              `No rows found.`
+                ) : (
+                  `No rows found.`
+                )}
+              </>
             )}
           </div>
         ) : (

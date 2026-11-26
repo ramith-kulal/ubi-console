@@ -1,6 +1,7 @@
 import './globals.css';
-// Loaded after globals.css and only ever adds to it — see the header there.
+// Loaded after globals.css and only ever add to it — see the headers there.
 import './poke-theme.css';
+import './poke-sprites.css';
 import { getSession } from '@/lib/session-server';
 import Shell from './components/Shell';
 

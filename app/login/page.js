@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PokeBall from '../components/PokeBall';
+import Pokemon from '../components/Pokemon';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -55,6 +56,16 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <form className="login-card" onSubmit={submit}>
+        <div className="pk-login-mascot pk-zap">
+          <Pokemon name="pikachu" size={58} idle />
+          <span className="pk-sparks" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+
         <div className="login-brand">
           <PokeBall size={20} className="brand-ball" />
           UBI Ops
