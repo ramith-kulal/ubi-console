@@ -548,8 +548,7 @@ export default function UATOpsConsole() {
       >
         <span className="callout-icon">🔗</span>
         <div>
-          <strong>UAT Backend</strong>{' '}
-          <span className="mono-sm">{UAT_HOST}</span>
+          <strong>UAT Backend</strong>
           {' — '}all operations go through the remote UAT server
         </div>
       </div>

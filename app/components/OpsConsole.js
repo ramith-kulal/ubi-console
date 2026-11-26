@@ -24,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import JsonDrawer from './JsonDrawer';
 import PokeBall from './PokeBall';
+import secureFetch from './secureFetch';
 import Pokemon, { PokemonFx, speciesFor } from './Pokemon';
 import usePokeMode from './usePokeMode';
 import {
@@ -165,7 +166,10 @@ export default function OpsConsole() {
       setError(null);
       setNotice(null);
       try {
-        const res = await fetch('/api/ops', {
+        // secureFetch, not fetch: these rows carry Aadhaar, PAN and credit
+        // data, and this keeps them out of the network panel and any local
+        // proxy. Same arguments, same Response — see components/secureFetch.js.
+        const res = await secureFetch('/api/ops', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
@@ -301,7 +305,7 @@ export default function OpsConsole() {
     setBusy(true);
     setError(null);
     try {
-      const planRes = await fetch('/api/ops', {
+      const planRes = await secureFetch('/api/ops', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -320,7 +324,7 @@ export default function OpsConsole() {
         return;
       }
 
-      const prevRes = await fetch('/api/query/preview', {
+      const prevRes = await secureFetch('/api/query/preview', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ sql: plan.sql }),
@@ -346,7 +350,7 @@ export default function OpsConsole() {
     setDialog(null);
     setBusy(true);
     try {
-      const res = await fetch('/api/query/execute', {
+      const res = await secureFetch('/api/query/execute', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ sql: plan.sql, confirmToken: preview.confirmToken }),

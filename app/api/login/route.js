@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { createSessionToken, sessionCookieOptions } from '@/lib/auth';
+import { accessCookieOptions, createTokenPair, refreshCookieOptions } from '@/lib/auth';
 import { verifyCredentials } from '@/lib/session-server';
 
 export const runtime = 'nodejs';
@@ -21,10 +21,18 @@ export async function POST(request) {
     return Response.json({ error: 'Invalid username or password' }, { status: 401 });
   }
 
-  const token = await createSessionToken(who);
-  const { name, ...options } = sessionCookieOptions();
-  cookies().set(name, token, options);
+  // One session id across both tokens, so logout can kill the pair with a
+  // single revocation entry instead of having to catch each token separately.
+  const { sid, accessToken, refreshToken } = await createTokenPair(who);
 
-  console.log(`[auth] login ok user=${who}`);
+  const jar = cookies();
+  const access = accessCookieOptions();
+  const refresh = refreshCookieOptions();
+  jar.set(access.name, accessToken, access);
+  jar.set(refresh.name, refreshToken, refresh);
+
+  // The sid, not the token: enough to tie a logout or an incident back to this
+  // login, useless to anyone who reads the log.
+  console.log(`[auth] login ok user=${who} sid=${sid}`);
   return Response.json({ ok: true, username: who });
 }

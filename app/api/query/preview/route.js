@@ -12,13 +12,14 @@ import { requireSession } from '@/lib/session-server';
 import { analyzeQuery, PREVIEW_LIMIT } from '@/lib/query-guard';
 import { createConfirmToken, queryConfirmPayload } from '@/lib/confirm-token';
 import { runQuery, formatDbError, getTableMeta } from '@/lib/db';
+import { withEncryption } from '@/lib/secure-route';
 
 export const runtime = 'nodejs';
 
 /** Above this many matched rows the UI additionally demands a typed table name. */
 const TYPED_CONFIRMATION_THRESHOLD = 50;
 
-export async function POST(request) {
+async function handlePOST(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -117,3 +118,10 @@ export async function POST(request) {
     );
   }
 }
+
+/*
+ * Wrapped in withEncryption: rows from here carry Aadhaar, PAN and credit
+ * data, so the body is encrypted whenever the caller has done a key exchange.
+ * The handlers below are unchanged and unaware of it — see lib/secure-route.js.
+ */
+export const POST = withEncryption(handlePOST);

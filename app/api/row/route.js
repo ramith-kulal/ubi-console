@@ -26,6 +26,7 @@ import {
   verifyConfirmToken,
   rowConfirmPayload,
 } from '@/lib/confirm-token';
+import { withEncryption } from '@/lib/secure-route';
 
 export const runtime = 'nodejs';
 
@@ -76,7 +77,7 @@ async function resolveKey(table, suppliedKey) {
   return { meta, key, primaryKey: pk };
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -135,7 +136,7 @@ export async function POST(request) {
   }
 }
 
-export async function PUT(request) {
+async function handlePUT(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -189,7 +190,7 @@ export async function PUT(request) {
   }
 }
 
-export async function DELETE(request) {
+async function handleDELETE(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -235,3 +236,12 @@ export async function DELETE(request) {
     return badRequest(formatDbError(err));
   }
 }
+
+/*
+ * Wrapped in withEncryption: rows from here carry Aadhaar, PAN and credit
+ * data, so the body is encrypted whenever the caller has done a key exchange.
+ * The handlers below are unchanged and unaware of it — see lib/secure-route.js.
+ */
+export const POST = withEncryption(handlePOST);
+export const PUT = withEncryption(handlePUT);
+export const DELETE = withEncryption(handleDELETE);

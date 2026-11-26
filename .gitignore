@@ -12,4 +12,5 @@ users.json
 # runtime state
 *.log
 data/bypass-audit.jsonl
+data/revoked-tokens.json
 .DS_Store

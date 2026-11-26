@@ -263,7 +263,11 @@ lib/bypass.js         bypass.json read/validate/atomic-write, restart, verify, r
 lib/targets.js        server-side target allowlist + assertInside()
 lib/confirm-token.js  stateless HMAC confirm tokens
 lib/staging.js        upload scratch space
-lib/auth.js           jose JWT (Edge-verifiable in middleware.js)
+lib/auth.js           jose JWT access+refresh pair (Edge-verifiable in middleware.js)
+lib/token-revocation.js  disk-backed denylist -- what makes logout mean something
+lib/ecdh.js           P-256 ECDH + HKDF-SHA256 + AES-256-GCM  <- mirrors ubi-backend
+lib/ecdh-store.js     derived AES keys, in memory only, bound to a login
+lib/secure-route.js   withEncryption() -- decrypts the request, encrypts the reply
 scripts/migrate-target.js   one-time directory → symlink conversion
 scripts/add-user.js         bcrypt user management
 scripts/gen-tables.js       generates data/tables.json from ubi-backend
@@ -336,6 +340,86 @@ The toggle in the topbar writes `data-poke="off"` on `<html>` and remembers it i
 `localStorage`, per browser. An inline script in the root layout re-applies the choice
 before the first paint, so turning it off does not mean a blue flash on every
 navigation. `prefers-reduced-motion` removes the movement and keeps the colours.
+
+---
+
+## Sessions, tokens and logout
+
+Two tokens, both HS256 via `jose`, both httpOnly + SameSite=strict cookies:
+
+| | life | sent | purpose |
+|---|---|---|---|
+| access (`ubi_ops_session`) | 2h | every request | what the Edge middleware verifies |
+| refresh (`ubi_ops_refresh`) | 12h | `/api/auth/refresh` | mints a new pair |
+
+Both carry the same `sid`, and every token gets its own `jti`.
+
+**The `typ` claim is load-bearing.** Without it a refresh token — which lives six times
+longer — would be accepted anywhere an access token is, and the short access life that
+bounds a theft would be worth nothing. `verifyToken` refuses a token of the wrong kind,
+and there is a test for each direction.
+
+**Logout revokes, it does not just clear.** Deleting a cookie logs out the browser in
+front of you; it does nothing about a copy taken from a shared machine. `/api/logout`
+writes the `sid` to [lib/token-revocation.js](lib/token-revocation.js), so both tokens
+and anything later minted from that login stop working. The list is on disk, pruned once
+entries expire, and written atomically.
+
+**Refresh rotates, and reuse is treated as compromise.** Each refresh burns the token it
+spent. Presenting an already-spent one means the session is no longer exclusively the
+operator's, so the whole `sid` is revoked — which does force a fresh login, and that is
+the point.
+
+**Except within 30 seconds**, where a replay is a second *tab*, not a second *party*:
+two tabs opened together both refresh on mount and share one cookie jar, so the loser
+arrives with a token the winner already spent. That returns 200 and issues nothing. The
+cost of the window is that a theft replayed inside 30 seconds goes undetected; the
+alternative was logging people out for opening a second tab.
+
+### Where revocation is and is not enforced
+
+`middleware.js` runs in the **Edge** runtime and has no filesystem, so it checks
+signature, issuer, audience, expiry and `typ` — not revocation. Revocation is enforced in
+`getSession()` in [lib/session-server.js](lib/session-server.js), which every API route
+and the root layout already go through. A revoked token can therefore still get a routing
+decision out of the middleware, and still cannot read a row or render the shell. If you
+add a route that reaches data without `requireSession()`, you have stepped outside this.
+
+The browser trades the refresh token on a timer and on `visibilitychange`
+([useSessionRefresh](app/components/useSessionRefresh.js)) — the visibility trigger is
+the one that matters, for the laptop that slept through lunch.
+
+## Request/response encryption
+
+ECDH P-256 → HKDF-SHA256 → AES-256-GCM, with the **same curve, salt, info and wire shape
+as ubi-backend**, so there is one scheme to understand across the two codebases:
+
+```
+POST /api/crypto/handshake   { clientPublicKey }  ->  { sessionId, serverPublicKey }
+header                       x-session-id: <sessionId>
+request body                 { iv, data, tag }                        (hex)
+response body                { encrypted: true, payload: {iv,data,tag} }
+```
+
+The AES key never crosses the wire — both sides derive it. Keys live in memory only
+([lib/ecdh-store.js](lib/ecdh-store.js)): persisting them would hand anyone who reads the
+filesystem the ability to decrypt captured payloads, which is the exact property
+ephemeral agreement exists to deny. A restart simply forces a new handshake.
+
+Unlike ubi-backend, **the server mints the session id** and records which login owns it,
+so a handshake cannot be borrowed by another browser.
+
+Applied via `withEncryption()` to the routes that return PII: `/api/ops`,
+`/api/query/preview`, `/api/query/execute`, `/api/row`. The handlers are unchanged and
+unaware of it.
+
+**Be clear-eyed about what this is for.** The app is already behind an SSH tunnel, so
+this is not protecting bodies from a network attacker. It keeps Aadhaar, PAN and credit
+data out of the browser's network panel, out of local debugging proxies and out of
+anything that logs HTTP bodies. In the default `optional` mode a caller may simply
+decline to encrypt, so it is payload hygiene and **not an access control** —
+authentication is the JWT. `OPS_ENCRYPTION=required` is the mode that forecloses
+plaintext, at the cost of every non-browser client needing a handshake first.
 
 ---
 

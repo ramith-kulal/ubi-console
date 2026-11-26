@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PokeBall from '../components/PokeBall';
 import Pokemon from '../components/Pokemon';
@@ -12,6 +12,35 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  /**
+   * If a valid refresh token is still in the jar, trade it for a new pair and
+   * go straight through.
+   *
+   * This is the other half of the middleware deliberately NOT clearing the
+   * refresh cookie on redirect: someone whose laptop slept past their access
+   * token lands here, and there is no reason to make them retype a password for
+   * a session that is still good. A revoked or missing refresh token simply
+   * fails and leaves the form where it is.
+   */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/refresh', { method: 'POST' });
+        if (!res.ok || cancelled) return;
+        const next = searchParams.get('next');
+        router.replace(next && next.startsWith('/') ? next : '/deploy');
+        router.refresh();
+      } catch {
+        /* no usable refresh token — the password form is the way in */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -73,7 +102,7 @@ export default function LoginPage() {
         <div className="row" style={{ marginBottom: 18 }}>
           <span className="env-badge">
             <span className="env-dot" />
-            UAT · ip-172-31-21-69
+            UAT
           </span>
         </div>
 
@@ -123,12 +152,6 @@ export default function LoginPage() {
         </button>
 
         {error ? <div className="login-error">{error}</div> : null}
-
-        <div className="faint mono-sm" style={{ marginTop: 16, lineHeight: 1.5 }}>
-          Accounts are managed on the instance:
-          <br />
-          node scripts/add-user.js &lt;username&gt;
-        </div>
       </form>
     </div>
   );

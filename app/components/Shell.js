@@ -13,6 +13,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import PokeBall from './PokeBall';
 import PokeToggle from './PokeToggle';
 import PokeStrip from './PokeStrip';
+import useSessionRefresh from './useSessionRefresh';
+import { resetSecureSession } from './secureFetch';
 import Pokemon from './Pokemon';
 
 const NAV = [
@@ -29,8 +31,16 @@ export default function Shell({ username, children }) {
   const pathname = usePathname();
   const router = useRouter();
 
+  // Trades the refresh token for a new pair on a timer, so a long sitting never
+  // lands on the login page mid-task.
+  useSessionRefresh();
+
   async function logout() {
     await fetch('/api/logout', { method: 'POST' });
+    // The server has already dropped the AES key for this login; throwing away
+    // the browser's copy too means the next login negotiates a fresh one rather
+    // than quoting a session id the server has forgotten.
+    resetSecureSession();
     router.push('/login');
     router.refresh();
   }
@@ -53,9 +63,9 @@ export default function Shell({ username, children }) {
           </span>
         </span>
 
-        <span className="env-badge" title="Non-production. UAT instance ip-172-31-21-69.">
+        <span className="env-badge" title="Non-production environment.">
           <span className="env-dot" />
-          UAT · ip-172-31-21-69
+          UAT
         </span>
 
         <span className="topbar-spacer" />
@@ -110,11 +120,6 @@ export default function Shell({ username, children }) {
               </span>
             );
           })}
-
-          <div className="nav-section">Instance</div>
-          <div className="nav-item disabled" style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>
-            127.0.0.1:4300
-          </div>
 
           {/* Pinned to the bottom of the column by its own auto top margin. */}
           <PokeStrip />

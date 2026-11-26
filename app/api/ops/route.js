@@ -27,6 +27,7 @@ import {
   maskForLog,
 } from '@/lib/ops-actions';
 import { runQuery, formatDbError, describeEndpoint } from '@/lib/db';
+import { withEncryption } from '@/lib/secure-route';
 
 export const runtime = 'nodejs';
 
@@ -63,7 +64,7 @@ function opsStates() {
     .filter((s) => s.tables.length > 0);
 }
 
-export async function GET() {
+async function handleGET() {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -84,7 +85,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -161,3 +162,11 @@ export async function POST(request) {
 
   return Response.json({ error: "kind must be 'search' or 'plan'" }, { status: 400 });
 }
+
+/*
+ * Wrapped in withEncryption: rows from here carry Aadhaar, PAN and credit
+ * data, so the body is encrypted whenever the caller has done a key exchange.
+ * The handlers below are unchanged and unaware of it — see lib/secure-route.js.
+ */
+export const GET = withEncryption(handleGET);
+export const POST = withEncryption(handlePOST);

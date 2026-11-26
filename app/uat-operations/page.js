@@ -14,7 +14,7 @@ export default function UATOperationsPage() {
       <div className="page-head">
         <h1 className="page-title">UAT Operations</h1>
         <span className="page-sub">
-          search → act → preview → confirm · calls the UAT backend at 3.7.233.228:8081
+          search → act → preview → confirm · calls the remote UAT backend
         </span>
       </div>
       <UATOpsConsole />
