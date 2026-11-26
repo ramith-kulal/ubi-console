@@ -24,6 +24,7 @@ import {
   OPS_TABLE_KEYS,
   SEARCH_FIELDS,
   NULLABLE_PATHS,
+  maskForLog,
 } from '@/lib/ops-actions';
 import { runQuery, formatDbError, describeEndpoint } from '@/lib/db';
 
@@ -109,9 +110,11 @@ export async function POST(request) {
 
       const result = await runQuery(built.sql, { maxRows: 200 });
 
+      // Masked, not raw: an Aadhaar number in this line would outlive the
+      // search for as long as the log is kept.
       console.log(
         `[ops] SEARCH user=${session.username} ${built.table}.${built.field}=` +
-          `${built.value} rows=${result.rowCount}`
+          `${maskForLog(built.field, built.value)} rows=${result.rowCount}`
       );
 
       return Response.json({

@@ -267,10 +267,36 @@ lib/auth.js           jose JWT (Edge-verifiable in middleware.js)
 scripts/migrate-target.js   one-time directory → symlink conversion
 scripts/add-user.js         bcrypt user management
 scripts/gen-tables.js       generates data/tables.json from ubi-backend
+
+app/globals.css             the console: layout, density, colour-as-meaning
+app/poke-theme.css          Poké mode, layered on top of it — additive only
+app/components/PokeBall.js  the themed marker (bullet, spinner, success cue)
 ```
 
 State lives on disk by design: `users.json`, `saved-queries.json`, per-release
 `meta.json`. No app database.
+
+### Poké mode
+
+The skin: a Pokémon GO palette, a drifting map behind the frame, a Poké Ball as the
+marker that spins while a search runs and wiggles when one lands, and a `Gotcha!` badge
+when a search that was looking for something finds it.
+
+It is a layer, not a rewrite. [app/globals.css](app/globals.css) still describes the
+console; [app/poke-theme.css](app/poke-theme.css) only re-points colour tokens and adds
+decoration on top, so deleting that file and its import in
+[app/layout.js](app/layout.js) leaves the original tool intact. Two rules it keeps to:
+
+- **Colour still carries meaning.** Destructive stays red, the environment badge stays
+  amber, ok stays green. The palette moved; the code did not.
+- **Nothing animated sits between a person and a confirmation.** The motion is on chrome,
+  empty states and the post-search flourish — never on a preview, a statement, or a
+  button that is about to change a row.
+
+The toggle in the topbar writes `data-poke="off"` on `<html>` and remembers it in
+`localStorage`, per browser. An inline script in the root layout re-applies the choice
+before the first paint, so turning it off does not mean a blue flash on every
+navigation. `prefers-reduced-motion` removes the movement and keeps the colours.
 
 ---
 
@@ -335,6 +361,22 @@ Two interaction rules it follows:
 - **One header, not a label per value.** Results are fixed columns with the field names
   in a single sticky header. Repeating `custId … applicant_name …` on every row meant
   nothing lined up, so scanning a result set was reading rather than glancing.
+
+**Searching by Aadhaar.** The applicant table's `Find by` list includes
+`aadhar_details.aadharNo` — a path into the `aadhar_details` JSON column, and the same
+one ubi-backend matches on. Two things worth knowing before you use it:
+
+- A pasted number may carry its printed grouping (`1234 5678 9012`); the separators are
+  stripped. A run of digits that is not exactly 12 is refused rather than searched for,
+  because a truncated number returns an empty grid that reads as "no such applicant".
+- **A vaulted row does not store the number.** Where `aadhar_vaulted` is set, that column
+  holds the Aadhaar vault's *reference key*. ubi-backend resolves a typed number to its
+  refKey before querying; this console has no vault credentials and searches for exactly
+  what it is given, so a 12-digit search finds only un-vaulted rows. Paste the reference
+  key to find a vaulted one — the search box accepts either.
+
+The number never reaches the server log: `/api/ops` masks it to its last four digits
+(`maskForLog` in [lib/ops-actions.js](lib/ops-actions.js)).
 
 **Delete is its own button; recoverable fixes share a menu.** A status can be set back
 and a cleared field can be re-fetched, so those live in one `Fix…` menu per row (the

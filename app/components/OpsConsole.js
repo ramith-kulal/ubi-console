@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import JsonDrawer from './JsonDrawer';
+import PokeBall from './PokeBall';
 
 const TABLE_LABELS = {
   APPLICANTS_NEW_LOAN_CASES: 'New loan cases',
@@ -54,6 +55,18 @@ const FIELD_LABELS = {
   appStatus: 'Application status',
 };
 
+/**
+ * Reading hints for the "Find by" picker.
+ *
+ * The picker shows raw column names on purpose — they are what ends up in the
+ * SQL — but `aadhar_details.aadharNo` is a path into a JSON column rather than a
+ * column, and what may be typed into it is not obvious from the name.
+ */
+const SEARCH_FIELD_HINTS = {
+  'aadhar_details.aadharNo':
+    '12-digit Aadhaar number, or the vault reference key a vaulted row stores instead',
+};
+
 /** Column widths, so ids and phone numbers do not wobble between rows. */
 const WIDTHS = {
   custId: '170px',
@@ -80,6 +93,13 @@ export default function OpsConsole() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+
+  /**
+   * A short flourish when a search that was actually looking for something finds
+   * it. Keyed on a timestamp so two searches in a row replay the animation
+   * instead of leaving a stale badge sitting there.
+   */
+  const [gotcha, setGotcha] = useState(null);
 
   const [dialog, setDialog] = useState(null); // {action, row, param, label, plan, preview}
   const [typed, setTyped] = useState('');
@@ -139,6 +159,16 @@ export default function OpsConsole() {
           return;
         }
         setResult(data);
+
+        // Only for a search with a term in it: the screen opens on a full
+        // listing, and celebrating that would make the flourish meaningless.
+        const term = String(filterValue ?? value).trim();
+        if (term && data.rowCount > 0) {
+          setGotcha({
+            id: Date.now(),
+            text: `Gotcha! ${data.rowCount} row${data.rowCount === 1 ? '' : 's'} caught`,
+          });
+        }
       } catch (err) {
         setError(err.message);
       } finally {
@@ -147,6 +177,12 @@ export default function OpsConsole() {
     },
     [state, tableKey, field, value]
   );
+
+  useEffect(() => {
+    if (!gotcha) return undefined;
+    const timer = setTimeout(() => setGotcha(null), 1900);
+    return () => clearTimeout(timer);
+  }, [gotcha]);
 
   // Open on the table's contents; look first, narrow second.
   useEffect(() => {
@@ -354,7 +390,7 @@ export default function OpsConsole() {
           title="Which field to match on"
         >
           {searchFields.map((f) => (
-            <option key={f} value={f}>
+            <option key={f} value={f} title={SEARCH_FIELD_HINTS[f] || f}>
               {f}
             </option>
           ))}
@@ -364,7 +400,11 @@ export default function OpsConsole() {
           id="ops-value"
           type="text"
           className="ops-bar-input"
-          placeholder={`Type a ${field}, or leave blank to list every row`}
+          placeholder={
+            SEARCH_FIELD_HINTS[field]
+              ? `${SEARCH_FIELD_HINTS[field]} — or leave blank to list every row`
+              : `Type a ${field}, or leave blank to list every row`
+          }
           value={value}
           autoComplete="off"
           onChange={(e) => setValue(e.target.value)}
@@ -373,10 +413,28 @@ export default function OpsConsole() {
           }}
         />
 
-        <button type="button" className="btn btn-primary" onClick={() => load()} disabled={busy}>
-          {busy ? 'Searching…' : 'Search'}
+        <button
+          type="button"
+          className="btn btn-primary btn-ball"
+          onClick={() => load()}
+          disabled={busy}
+        >
+          {busy ? (
+            <>
+              <PokeBall size={12} spin /> Searching…
+            </>
+          ) : (
+            'Search'
+          )}
         </button>
       </div>
+
+      {gotcha ? (
+        <div className="poke-gotcha" key={gotcha.id} role="status">
+          <PokeBall size={17} wiggle />
+          <span>{gotcha.text}</span>
+        </div>
+      ) : null}
 
       {notice ? (
         <div className="callout callout-ok" style={{ marginTop: 10 }}>
@@ -419,6 +477,12 @@ export default function OpsConsole() {
                 <div className="faint" style={{ marginTop: 5 }}>
                   Records are per state — check the State picker above if you expected one.
                 </div>
+                {field === 'aadhar_details.aadharNo' ? (
+                  <div className="faint" style={{ marginTop: 5 }}>
+                    A row whose Aadhaar has been vaulted stores the vault reference key in
+                    this column, not the number — search for the key to find it.
+                  </div>
+                ) : null}
               </>
             ) : (
               `No rows in ${physicalTable || 'this table'}.`

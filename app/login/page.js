@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import PokeBall from '../components/PokeBall';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -54,7 +55,10 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <form className="login-card" onSubmit={submit}>
-        <div className="login-brand">UBI Ops</div>
+        <div className="login-brand">
+          <PokeBall size={20} className="brand-ball" />
+          UBI Ops
+        </div>
         <div className="row" style={{ marginBottom: 18 }}>
           <span className="env-badge">
             <span className="env-dot" />
@@ -94,11 +98,17 @@ export default function LoginPage() {
             without firing onChange; `required` covers empty submits. */}
         <button
           type="submit"
-          className="btn btn-primary"
+          className="btn btn-primary btn-ball"
           style={{ width: '100%', marginTop: 4 }}
           disabled={busy}
         >
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? (
+            <>
+              <PokeBall size={12} spin /> Signing in…
+            </>
+          ) : (
+            'Sign in'
+          )}
         </button>
 
         {error ? <div className="login-error">{error}</div> : null}

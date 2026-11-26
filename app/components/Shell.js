@@ -10,6 +10,8 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import PokeBall from './PokeBall';
+import PokeToggle from './PokeToggle';
 
 const NAV = [
   { href: '/', label: 'Operations', icon: '▸' },
@@ -34,7 +36,10 @@ export default function Shell({ username, children }) {
   return (
     <div className="shell">
       <header className="topbar">
-        <span className="brand">UBI Ops</span>
+        <span className="brand">
+          <PokeBall size={15} className="brand-ball" />
+          UBI Ops
+        </span>
 
         <span className="env-badge" title="Non-production. UAT instance ip-172-31-21-69.">
           <span className="env-dot" />
@@ -44,6 +49,7 @@ export default function Shell({ username, children }) {
         <span className="topbar-spacer" />
 
         <span className="topbar-user">{username}</span>
+        <PokeToggle />
         <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
           Logout
         </button>
@@ -84,7 +90,9 @@ export default function Shell({ username, children }) {
                   href={item.href}
                   className={`nav-item${active ? ' active' : ''}`}
                 >
-                  <span>{item.icon}</span>
+                  {/* The ball marks where you are. With Poke mode off it is a
+                      plain dot, so the marker never disappears with the skin. */}
+                  {active ? <PokeBall size={11} /> : <span>{item.icon}</span>}
                   {item.label}
                 </Link>
               </span>

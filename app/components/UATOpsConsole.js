@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import JsonDrawer from './JsonDrawer';
+import PokeBall from './PokeBall';
 
 /* ------------------------------------------------------------------ constants */
 
@@ -35,9 +36,16 @@ const TABLE_LABELS = {
   CLOGIN: 'Banker logins',
 };
 
+/**
+ * Aadhaar is a path into the `aadhar_details` JSON column, not a column of its
+ * own — the same path ubi-backend matches on
+ * (`WHERE a.aadhar_details.aadharNo="…"`). Only the applicant table has one.
+ */
+const AADHAAR_FIELD = 'aadhar_details.aadharNo';
+
 const SEARCH_FIELDS = {
   APPLICANTS_NEW_LOAN_CASES: [
-    'custId', 'id', 'acc_no', 'mobile_no', 'applicant_name',
+    'custId', 'id', 'acc_no', 'mobile_no', AADHAAR_FIELD, 'applicant_name',
     'loanAccountNo', 'ubi_reference_no', 'appStatus', 'branch_code', 'state',
   ],
   CUSTID_DETAILS: ['custId', 'acc_no', 'mobile_no', 'loan_acc_no', 'id', 'state'],
@@ -63,6 +71,37 @@ const FIELD_LABELS = {
   appStatus: 'Application status',
   loan_acc_no: 'Loan Account',
 };
+
+/**
+ * Reading hints for the "Find by" picker. The picker shows raw column names
+ * because those are what the backend matches on; this says what may be typed
+ * where the name does not.
+ */
+const SEARCH_FIELD_HINTS = {
+  [AADHAAR_FIELD]:
+    '12-digit Aadhaar number, or the vault reference key a vaulted row stores instead',
+};
+
+/**
+ * Aadhaar gets pasted in its printed grouping ("1234 5678 9012"); the
+ * separators are formatting, not data. A wrong-length run of digits is a typo
+ * rather than a search term, and saying so beats an empty grid that reads as
+ * "no such applicant".
+ */
+function normaliseSearchValue(searchField, raw) {
+  if (searchField !== AADHAAR_FIELD) return raw;
+  const compact = raw.replace(/[\s-]/g, '');
+  // Only a run of digits is a number being grouped. A vault reference key may
+  // contain a hyphen of its own, so it is searched for exactly as typed.
+  if (!/^\d+$/.test(compact)) return raw;
+  if (compact.length !== 12) {
+    throw new Error(
+      `An Aadhaar number is 12 digits — "${raw}" has ${compact.length}. ` +
+        'If you meant a vault reference key, paste the key itself.'
+    );
+  }
+  return compact;
+}
 
 const WIDTHS = {
   custId: '170px',
@@ -146,6 +185,9 @@ export default function UATOpsConsole() {
   const [notice, setNotice] = useState(null);
   const [elapsedMs, setElapsedMs] = useState(null);
 
+  /** Short flourish when a search that was looking for something finds it. */
+  const [gotcha, setGotcha] = useState(null);
+
   const [dialog, setDialog] = useState(null);
   const [typed, setTyped] = useState('');
   const [viewRow, setViewRow] = useState(null);
@@ -226,7 +268,7 @@ export default function UATOpsConsole() {
               state: stateGroup,
               table: tableKey,
               searchField: field,
-              searchValue: String(queryVal).trim(),
+              searchValue: normaliseSearchValue(field, String(queryVal).trim()),
               limit: queryLimit,
               offset: 0,
             }),
@@ -271,6 +313,13 @@ export default function UATOpsConsole() {
         const count = data.count ?? data.totalCount ?? data.rowCount ?? resultRows.length;
         setRows(resultRows);
         setRowCount(count);
+        // Only for a filtered search: the screen opens on a full listing.
+        if (hasFilter && count > 0) {
+          setGotcha({
+            id: Date.now(),
+            text: `Gotcha! ${count} row${count === 1 ? '' : 's'} caught`,
+          });
+        }
         setPhysicalTable(data.physicalTable || null);
         setElapsedMs(data.elapsedMs ?? (Date.now() - t0));
       } catch (err) {
@@ -283,6 +332,12 @@ export default function UATOpsConsole() {
     },
     [stateGroup, tableKey, field, value, limit]
   );
+
+  useEffect(() => {
+    if (!gotcha) return undefined;
+    const timer = setTimeout(() => setGotcha(null), 1900);
+    return () => clearTimeout(timer);
+  }, [gotcha]);
 
   // Auto-load when state, table, or config changes
   useEffect(() => {
@@ -502,7 +557,7 @@ export default function UATOpsConsole() {
           title="Which field to match on"
         >
           {searchFields.map((f) => (
-            <option key={f} value={f}>
+            <option key={f} value={f} title={SEARCH_FIELD_HINTS[f] || f}>
               {f}
             </option>
           ))}
@@ -512,7 +567,11 @@ export default function UATOpsConsole() {
           id="uat-value"
           type="text"
           className="ops-bar-input"
-          placeholder={`Type a ${field}, or leave blank to list every row`}
+          placeholder={
+            SEARCH_FIELD_HINTS[field]
+              ? `${SEARCH_FIELD_HINTS[field]} — or leave blank to list every row`
+              : `Type a ${field}, or leave blank to list every row`
+          }
           value={value}
           autoComplete="off"
           onChange={(e) => setValue(e.target.value)}
@@ -542,13 +601,26 @@ export default function UATOpsConsole() {
 
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary btn-ball"
           onClick={() => load()}
           disabled={busy}
         >
-          {busy ? 'Searching…' : 'Search'}
+          {busy ? (
+            <>
+              <PokeBall size={12} spin /> Searching…
+            </>
+          ) : (
+            'Search'
+          )}
         </button>
       </div>
+
+      {gotcha ? (
+        <div className="poke-gotcha" key={gotcha.id} role="status">
+          <PokeBall size={17} wiggle />
+          <span>{gotcha.text}</span>
+        </div>
+      ) : null}
 
       {notice ? (
         <div className="callout callout-ok" style={{ marginTop: 10 }}>
@@ -593,6 +665,12 @@ export default function UATOpsConsole() {
                 <div className="faint" style={{ marginTop: 5 }}>
                   Records are per state — check the State picker above if you expected one.
                 </div>
+                {field === AADHAAR_FIELD ? (
+                  <div className="faint" style={{ marginTop: 5 }}>
+                    A row whose Aadhaar has been vaulted stores the vault reference key in
+                    this column, not the number — search for the key to find it.
+                  </div>
+                ) : null}
               </>
             ) : (
               `No rows found.`

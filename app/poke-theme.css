@@ -1,0 +1,637 @@
+/*
+ * poke-theme.css — the Poké mode skin.
+ *
+ * Its own file, loaded after globals.css, because it is a layer and not a
+ * rewrite: globals.css still describes the console, and everything here either
+ * re-points a colour token or adds decoration on top. Deleting this file and
+ * its import would leave the original tool intact.
+ *
+ * The switch is `data-poke` on <html> ("on" shipped by the server, "off"
+ * written by the topbar toggle and restored by the inline script in layout.js).
+ *
+ * Two rules this skin keeps to:
+ *
+ *   - Colour still carries meaning. Destructive stays red, the environment
+ *     badge stays amber, ok stays green. The palette moved; the code did not.
+ *   - Nothing animated sits between a person and a confirmation. The motion is
+ *     on chrome, empty states, and a flourish after a search — never on a
+ *     preview, a statement, or a button that is about to change a row.
+ */
+
+:root {
+  --poke-red: #ee4b4b;
+  --poke-ink: #16202b;
+  --poke-white: #f6f8fb;
+  --poke-gold: #ffcb05;
+}
+
+/* ------------------------------------------------------------------- ball */
+
+/*
+ * A Poké Ball drawn from its size variable, so one element works at 11px beside
+ * sidebar text and at 20px on the login card without a second asset.
+ */
+.pokeball {
+  --pb-size: 14px;
+  --pb-band: calc(var(--pb-size) * 0.085);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--pb-size);
+  height: var(--pb-size);
+  border-radius: 50%;
+  vertical-align: -0.12em;
+  background: linear-gradient(
+    180deg,
+    var(--poke-red) 0 calc(50% - var(--pb-band)),
+    var(--poke-ink) calc(50% - var(--pb-band)) calc(50% + var(--pb-band)),
+    var(--poke-white) calc(50% + var(--pb-band)) 100%
+  );
+  box-shadow: inset 0 0 0 max(1px, calc(var(--pb-size) * 0.055)) var(--poke-ink);
+}
+
+.pokeball::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--pb-size) * 0.3);
+  height: calc(var(--pb-size) * 0.3);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--poke-white);
+  box-shadow: 0 0 0 max(1px, calc(var(--pb-size) * 0.05)) var(--poke-ink);
+}
+
+.pokeball-spin {
+  animation: poke-spin 1.05s linear infinite;
+}
+
+/* The wiggles a ball gives before it clicks shut. */
+.pokeball-wiggle {
+  animation: poke-wiggle 0.75s ease-in-out 2;
+}
+
+@keyframes poke-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes poke-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-19deg);
+  }
+  40% {
+    transform: rotate(16deg);
+  }
+  65% {
+    transform: rotate(-10deg);
+  }
+  85% {
+    transform: rotate(5deg);
+  }
+}
+
+/*
+ * With the skin off the ball collapses to a plain dot in the colour of whatever
+ * it sits in. Callers render one unconditionally, so this is what keeps an
+ * active nav item marked and a busy button spinning when the theme is gone.
+ */
+[data-poke='off'] .pokeball {
+  background: currentColor;
+  box-shadow: none;
+  animation: none;
+}
+[data-poke='off'] .pokeball::after {
+  display: none;
+}
+
+/* Alignment for the wrappers that hold one. Unscoped on purpose: the ball
+   renders in both modes, so the line-up has to hold in both. */
+.brand,
+.login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-ball {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ---------------------------------------------------------------- palette */
+
+html[data-poke='on'] {
+  --bg: #07141f;
+  --bg-raised: #0d2030;
+  --bg-inset: #061119;
+  --bg-hover: #163348;
+  --bg-active: #1f4460;
+
+  --border: #1d3a50;
+  --border-strong: #2f5a78;
+
+  --text: #e9f4fd;
+  --text-dim: #96b4cc;
+  --text-faint: #6c8ba5;
+
+  /* Team Mystic blue. The accent was already a blue, so nothing that used it
+     has to be re-learned. */
+  --accent: #49a7ff;
+  --accent-dim: #1a5188;
+  --accent-bg: rgba(73, 167, 255, 0.14);
+
+  --ok: #35d6a0;
+  --ok-bg: rgba(53, 214, 160, 0.14);
+  --warn: #ffcb05;
+  --warn-bg: rgba(255, 203, 5, 0.14);
+  --danger: #ff6b63;
+  --danger-bg: rgba(255, 107, 99, 0.14);
+  --danger-strong: #e4453d;
+
+  --uat: #ffcb05;
+
+  --radius: 7px;
+}
+
+@media (prefers-color-scheme: light) {
+  html[data-poke='on'] {
+    --bg: #eef6ff;
+    --bg-raised: #ffffff;
+    --bg-inset: #e7f1fb;
+    --bg-hover: #dcecfa;
+    --bg-active: #cbe1f6;
+
+    --border: #c5dbee;
+    --border-strong: #9fc2dd;
+
+    --text: #0f2638;
+    --text-dim: #486a85;
+    --text-faint: #7893a9;
+
+    --accent: #1668d6;
+    --accent-dim: #b3d4f7;
+    --accent-bg: rgba(22, 104, 214, 0.09);
+
+    --ok: #0f8f66;
+    --ok-bg: rgba(15, 143, 102, 0.1);
+    --warn: #9a6f00;
+    --warn-bg: rgba(255, 203, 5, 0.22);
+    --danger: #d33a32;
+    --danger-bg: rgba(211, 58, 50, 0.1);
+    --danger-strong: #b32a22;
+
+    --uat: #9a6f00;
+  }
+}
+
+/* -------------------------------------------------------------------- map */
+
+/* Hidden by default so the element can ship on every page and switching the
+   theme stays one attribute write. */
+#poke-bg {
+  display: none;
+}
+
+[data-poke='on'] #poke-bg {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 620px at 8% -12%, rgba(73, 167, 255, 0.2), transparent 62%),
+    radial-gradient(900px 540px at 98% 4%, rgba(53, 214, 160, 0.15), transparent 60%),
+    radial-gradient(760px 520px at 52% 115%, rgba(255, 203, 5, 0.1), transparent 64%),
+    var(--bg);
+}
+
+[data-poke='on'] #app-root {
+  position: relative;
+  z-index: 1;
+}
+
+/* The drifting street grid. Oversized and rotated, so neither its edges nor the
+   repeat seam is ever on screen. */
+[data-poke='on'] #poke-bg::before {
+  content: '';
+  position: absolute;
+  inset: -45%;
+  opacity: 0.55;
+  background-image:
+    linear-gradient(
+      transparent 0 calc(100% - 1px),
+      color-mix(in srgb, var(--accent) 13%, transparent) calc(100% - 1px)
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0 calc(100% - 1px),
+      color-mix(in srgb, var(--accent) 13%, transparent) calc(100% - 1px)
+    );
+  background-size: 54px 54px;
+  transform: rotate(-12deg);
+  animation: poke-grid 34s linear infinite;
+}
+
+/* The scan ring a stop throws off. */
+[data-poke='on'] #poke-bg::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  animation: poke-sonar 6s ease-out infinite;
+}
+
+.poke-bg-ball {
+  display: none;
+}
+
+[data-poke='on'] .poke-bg-ball {
+  display: block;
+  position: absolute;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  opacity: 0.07;
+  background: linear-gradient(
+    180deg,
+    var(--poke-red) 0 46%,
+    var(--poke-ink) 46% 54%,
+    var(--poke-white) 54% 100%
+  );
+}
+
+[data-poke='on'] .poke-bg-ball-a {
+  left: 5%;
+  top: 60%;
+  animation: poke-float-a 27s ease-in-out infinite;
+}
+
+[data-poke='on'] .poke-bg-ball-b {
+  right: 8%;
+  top: 16%;
+  width: 76px;
+  height: 76px;
+  animation: poke-float-b 21s ease-in-out infinite;
+}
+
+@keyframes poke-grid {
+  to {
+    background-position:
+      54px 54px,
+      54px 54px;
+  }
+}
+
+@keyframes poke-sonar {
+  0% {
+    transform: scale(0.22);
+    opacity: 0.5;
+  }
+  70% {
+    opacity: 0.1;
+  }
+  100% {
+    transform: scale(2.7);
+    opacity: 0;
+  }
+}
+
+@keyframes poke-float-a {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(26px, -34px) rotate(16deg);
+  }
+}
+
+@keyframes poke-float-b {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(-22px, 30px) rotate(-18deg);
+  }
+}
+
+/* ----------------------------------------------------------------- chrome */
+
+/* Glass, so the map stays visible behind the frame without competing with the
+   text on top of it. */
+[data-poke='on'] .topbar,
+[data-poke='on'] .sidebar {
+  background: color-mix(in srgb, var(--bg-raised) 74%, transparent);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+}
+
+[data-poke='on'] .topbar {
+  border-bottom-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: 0 6px 24px rgba(2, 12, 22, 0.25);
+}
+
+[data-poke='on'] .sidebar {
+  border-right-color: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+[data-poke='on'] .brand,
+[data-poke='on'] .login-brand {
+  background: linear-gradient(90deg, var(--text), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* The gradient is for the text. The ball is a child of it and keeps its own
+   colours. */
+[data-poke='on'] .brand .pokeball,
+[data-poke='on'] .login-brand .pokeball {
+  -webkit-text-fill-color: initial;
+}
+
+[data-poke='on'] .brand-ball {
+  animation: poke-bob 3.6s ease-in-out infinite;
+}
+
+[data-poke='on'] .page-title {
+  background: linear-gradient(90deg, var(--text), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-poke='on'] .panel {
+  background: color-mix(in srgb, var(--bg-raised) 88%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 16px rgba(2, 12, 22, 0.22);
+}
+
+[data-poke='on'] .nav-item {
+  transition:
+    transform 0.14s ease,
+    background 0.14s ease;
+}
+
+[data-poke='on'] .nav-item:not(.disabled):hover {
+  transform: translateX(2px);
+}
+
+[data-poke='on'] .nav-item.active {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 24%, transparent),
+    transparent
+  );
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* The environment badge pings rather than just sitting there. It is the one
+   piece of chrome that is meant to pull the eye. */
+[data-poke='on'] .env-badge {
+  border-color: color-mix(in srgb, var(--uat) 50%, transparent);
+}
+
+[data-poke='on'] .env-dot {
+  animation: poke-ping 2.4s ease-out infinite;
+}
+
+@keyframes poke-ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--uat) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+[data-poke='on'] .tag-live {
+  animation: poke-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes poke-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.66;
+  }
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+[data-poke='on'] .btn-primary,
+[data-poke='on'] .btn-primary:hover:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--ok) 52%, var(--accent))
+  );
+  border-color: color-mix(in srgb, var(--accent) 75%, transparent);
+  box-shadow: 0 2px 11px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+[data-poke='on'] .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+/* A shine that crosses on hover. Hover only — a button that glints at rest
+   reads as "working". */
+[data-poke='on'] .btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -70%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+[data-poke='on'] .btn-primary:hover:not(:disabled)::after {
+  left: 120%;
+}
+
+[data-poke='on'] .btn-danger {
+  box-shadow: 0 2px 11px color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+/* ------------------------------------------------------- rows and states */
+
+[data-poke='on'] .ops-row:not(.ops-row-head) {
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+[data-poke='on'] .ops-row:not(.ops-row-head):hover {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* An empty result gets a fainted ball rather than a bare line of grey text. */
+[data-poke='on'] .empty::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 11px;
+  border-radius: 50%;
+  opacity: 0.4;
+  background: linear-gradient(
+    180deg,
+    var(--poke-red) 0 45%,
+    var(--poke-ink) 45% 55%,
+    var(--poke-white) 55% 100%
+  );
+  box-shadow: inset 0 0 0 2px var(--poke-ink);
+  animation: poke-bob 3.4s ease-in-out infinite;
+}
+
+@keyframes poke-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+[data-poke='on'] .callout-ok {
+  animation: poke-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+@keyframes poke-pop {
+  from {
+    transform: scale(0.97) translateY(-4px);
+    opacity: 0;
+  }
+}
+
+[data-poke='on'] .modal {
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  animation: poke-modal-in 0.22s ease-out;
+}
+
+@keyframes poke-modal-in {
+  from {
+    transform: translateY(10px) scale(0.985);
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------- gotcha */
+
+/* Shown after a search that was looking for something and found it. Hidden
+   outright with the skin off: it is celebration, not information. */
+.poke-gotcha {
+  display: none;
+}
+
+[data-poke='on'] .poke-gotcha {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 14px 6px 11px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--poke-ink);
+  background: linear-gradient(135deg, var(--poke-gold), #ffe473);
+  border: 1px solid color-mix(in srgb, var(--poke-gold) 72%, #000);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--poke-gold) 30%, transparent);
+  animation:
+    poke-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.5),
+    poke-fade-out 0.45s ease 1.45s forwards;
+}
+
+@keyframes poke-fade-out {
+  to {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------ login card */
+
+[data-poke='on'] .login-wrap {
+  background: transparent;
+}
+
+[data-poke='on'] .login-card {
+  background: color-mix(in srgb, var(--bg-raised) 84%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 18px 50px rgba(2, 12, 22, 0.4);
+}
+
+/* ---------------------------------------------------------------- toggle */
+
+.poke-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-poke='on'] .poke-toggle {
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+  color: var(--accent);
+}
+
+/* -------------------------------------------------------- reduced motion */
+
+/* Everything this file adds is decoration, so none of the movement survives
+   this. The colours stay. */
+@media (prefers-reduced-motion: reduce) {
+  .pokeball-spin,
+  .pokeball-wiggle,
+  [data-poke='on'] #poke-bg::before,
+  [data-poke='on'] #poke-bg::after,
+  [data-poke='on'] .poke-bg-ball,
+  [data-poke='on'] .brand-ball,
+  [data-poke='on'] .env-dot,
+  [data-poke='on'] .tag-live,
+  [data-poke='on'] .empty::before,
+  [data-poke='on'] .callout-ok,
+  [data-poke='on'] .modal,
+  [data-poke='on'] .poke-gotcha {
+    animation: none;
+  }
+
+  [data-poke='on'] .nav-item:not(.disabled):hover {
+    transform: none;
+  }
+
+  [data-poke='on'] .btn-primary::after {
+    display: none;
+  }
+}
