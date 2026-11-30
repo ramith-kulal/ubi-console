@@ -14,6 +14,7 @@
 import { requireSession } from '@/lib/session-server';
 import { maskForLog } from '@/lib/ops-actions';
 import { withEncryption } from '@/lib/secure-route';
+import { isAudited, recordUatOperation } from '@/lib/uat-audit';
 
 /**
  * A log line that cannot leak a payload.
@@ -106,6 +107,11 @@ async function handlePOST(request, { params }) {
     return Response.json({ error: 'Malformed request body' }, { status: 400 });
   }
 
+  // Only the operations that change something are recorded; see lib/uat-audit.js.
+  const audited = isAudited(path);
+  const startedAt = Date.now();
+  const op = path[path.length - 1];
+
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -118,6 +124,17 @@ async function handlePOST(request, { params }) {
       data = await res.json();
     } catch {
       const text = await res.text();
+      if (audited) {
+        await recordUatOperation({
+          op,
+          user: session.username,
+          body,
+          status: res.status,
+          ok: false,
+          elapsedMs: Date.now() - startedAt,
+          error: 'UAT backend returned non-JSON',
+        });
+      }
       return Response.json(
         { error: `UAT backend returned non-JSON: ${text.slice(0, 200)}` },
         { status: 502 }
@@ -126,9 +143,34 @@ async function handlePOST(request, { params }) {
 
     console.log(`[uat-ops] POST ${path.join('/')} user=${session.username} ${describeBody(body)}`);
 
+    if (audited) {
+      // A refused change is worth recording too — "they tried" is half the
+      // story anyone asks for afterwards.
+      await recordUatOperation({
+        op,
+        user: session.username,
+        body,
+        status: res.status,
+        ok: res.ok,
+        elapsedMs: Date.now() - startedAt,
+        error: res.ok ? null : data?.error || data?.message || null,
+      });
+    }
+
     return Response.json(data, { status: res.status });
   } catch (err) {
     console.error(`[uat-ops] POST ${url} failed:`, err.message);
+    if (audited) {
+      await recordUatOperation({
+        op,
+        user: session.username,
+        body,
+        status: null,
+        ok: false,
+        elapsedMs: Date.now() - startedAt,
+        error: `Cannot reach UAT backend: ${err.message}`,
+      });
+    }
     return Response.json(
       { error: `Cannot reach UAT backend: ${err.message}` },
       { status: 502 }

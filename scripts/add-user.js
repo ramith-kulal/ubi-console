@@ -8,13 +8,22 @@
  *
  * Usage:
  *   node scripts/add-user.js <username>
- *   node scripts/add-user.js <username> --reset   # replace an existing hash
+ *   node scripts/add-user.js <username> --reset      # replace an existing hash
+ *   node scripts/add-user.js <username> --generate   # mint a password and print it
+ *
+ * --generate exists for handing a tester an account without a back-and-forth:
+ * it invents a strong password, writes only the hash, and prints the password
+ * once so it can be passed on. It still never takes a password as an argument,
+ * which is the property that keeps secrets out of shell history and `ps` — the
+ * password here is OUTPUT, and it is shown exactly once because nothing stores
+ * it. Lost means reset, not recover.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -22,6 +31,23 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const USERS_PATH = path.join(__dirname, '..', 'users.json');
 const BCRYPT_ROUNDS = 12;
 const MIN_LENGTH = 12;
+const GENERATED_LENGTH = 20;
+
+/**
+ * No l/1/I, no O/0 — a generated password gets read off a screen and typed, or
+ * dictated over a call, and those four characters are where that goes wrong.
+ * The symbols are the ones that survive a copy-paste through chat clients.
+ */
+const SAFE_ALPHABET = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789-_.@';
+
+/** crypto.randomInt, not Math.random: this is a credential. */
+function generatePassword() {
+  let out = '';
+  for (let i = 0; i < GENERATED_LENGTH; i += 1) {
+    out += SAFE_ALPHABET[crypto.randomInt(SAFE_ALPHABET.length)];
+  }
+  return out;
+}
 
 function readUsers() {
   if (!fs.existsSync(USERS_PATH)) return [];
@@ -63,9 +89,10 @@ async function main() {
   const args = process.argv.slice(2);
   const username = args.find((a) => !a.startsWith('--'));
   const reset = args.includes('--reset');
+  const generate = args.includes('--generate');
 
   if (!username) {
-    console.error('usage: node scripts/add-user.js <username> [--reset]');
+    console.error('usage: node scripts/add-user.js <username> [--reset] [--generate]');
     process.exit(1);
   }
   if (!/^[a-zA-Z0-9._-]{2,64}$/.test(username)) {
@@ -80,16 +107,24 @@ async function main() {
     process.exit(1);
   }
 
-  const password = await promptHidden(`Password for "${username}": `);
-  const confirm = await promptHidden('Confirm password: ');
+  let password;
 
-  if (password !== confirm) {
-    console.error('passwords do not match — nothing written');
-    process.exit(1);
-  }
-  if (password.length < MIN_LENGTH) {
-    console.error(`password must be at least ${MIN_LENGTH} characters — nothing written`);
-    process.exit(1);
+  if (generate) {
+    // No prompt, so this works over a non-interactive SSH command too — which
+    // is the whole reason it exists.
+    password = generatePassword();
+  } else {
+    password = await promptHidden(`Password for "${username}": `);
+    const confirm = await promptHidden('Confirm password: ');
+
+    if (password !== confirm) {
+      console.error('passwords do not match — nothing written');
+      process.exit(1);
+    }
+    if (password.length < MIN_LENGTH) {
+      console.error(`password must be at least ${MIN_LENGTH} characters — nothing written`);
+      process.exit(1);
+    }
   }
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -112,6 +147,17 @@ async function main() {
   console.log(
     `${existingIndex !== -1 ? 'Updated' : 'Added'} "${username}" in ${USERS_PATH} (bcrypt, ${BCRYPT_ROUNDS} rounds)`
   );
+
+  if (generate) {
+    console.log('');
+    console.log('  ----------------------------------------------------------');
+    console.log(`   username   ${username}`);
+    console.log(`   password   ${password}`);
+    console.log('  ----------------------------------------------------------');
+    console.log('   Shown once. Only the hash was written, so this cannot be');
+    console.log('   recovered — re-run with --reset --generate to issue a new one.');
+    console.log('');
+  }
 }
 
 main().catch((err) => {

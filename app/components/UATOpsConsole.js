@@ -179,6 +179,40 @@ const ACTIONS = {
   CLOGIN: [],
 };
 
+/**
+ * Action name -> the words the screen already uses for it.
+ *
+ * Derived from ACTIONS rather than typed out again, so a renamed button renames
+ * itself in the activity log too.
+ */
+const ACTION_LABELS = Object.fromEntries(
+  Object.values(ACTIONS)
+    .flat()
+    .map((a) => [a.action, a.label])
+);
+
+/** "2 minutes ago" — relative beats a timestamp for "who just did what". */
+function sinceLabel(iso) {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return '';
+  const seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
+  if (seconds < 60) return 'just now';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  return `${Math.round(hours / 24)} d ago`;
+}
+
+/** One line: who, what, where. */
+function describeEntry(entry) {
+  const what = ACTION_LABELS[entry.action] || entry.action || entry.op;
+  const where = [entry.state, entry.table ? TABLE_LABELS[entry.table] || entry.table : null]
+    .filter(Boolean)
+    .join(' · ');
+  return { what, where };
+}
+
 /* ------------------------------------------------------------------ component */
 
 export default function UATOpsConsole() {
@@ -198,6 +232,10 @@ export default function UATOpsConsole() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [elapsedMs, setElapsedMs] = useState(null);
+
+  /** Who did what on UAT, newest first. */
+  const [audit, setAudit] = useState([]);
+  const [auditOpen, setAuditOpen] = useState(false);
 
   /** Short flourish when a search that was looking for something finds it. */
   const [gotcha, setGotcha] = useState(null);
@@ -386,6 +424,21 @@ export default function UATOpsConsole() {
     return () => clearTimeout(timer);
   }, [parade]);
 
+  const loadAudit = useCallback(async () => {
+    try {
+      const res = await fetch('/api/uat-audit');
+      if (!res.ok) return;
+      const data = await res.json();
+      setAudit(data.entries || []);
+    } catch {
+      /* the activity log is informational; never break the screen over it */
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAudit();
+  }, [loadAudit]);
+
   // Auto-load when state, table, or config changes
   useEffect(() => {
     if (configLoaded) load('');
@@ -508,6 +561,8 @@ export default function UATOpsConsole() {
 
       setNotice(data.message || plan.preview?.description || `${dialog.actionDef.label} completed`);
       await load();
+      // The change was just written to the trail by the proxy; show it.
+      await loadAudit();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -1060,6 +1115,60 @@ export default function UATOpsConsole() {
           </div>
         </div>
       ) : null}
+
+      {/* ------------------------------------------------- who did what */}
+      <div className="panel" style={{ marginTop: 10 }}>
+        <div className="panel-head">
+          <span>Recent activity</span>
+          <span className="faint mono-sm" style={{ fontWeight: 400 }}>
+            last {audit.length} change{audit.length === 1 ? '' : 's'} on UAT
+          </span>
+          <span className="topbar-spacer" />
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setAuditOpen((open) => !open)}
+          >
+            {auditOpen ? 'hide' : 'show'}
+          </button>
+        </div>
+
+        {auditOpen ? (
+          audit.length === 0 ? (
+            <div className="empty">No changes recorded yet.</div>
+          ) : (
+            <div className="ops-table">
+              {audit.map((entry, i) => {
+                const { what, where } = describeEntry(entry);
+                return (
+                  <div
+                    className="ops-row"
+                    key={`${entry.at}-${i}`}
+                    style={{ gridTemplateColumns: '120px 1fr 150px 90px' }}
+                  >
+                    <span className="ops-cell" title={entry.user}>
+                      <strong>{entry.user}</strong>
+                    </span>
+                    <span className="ops-cell" title={entry.id || ''}>
+                      {entry.op === 'plan' ? 'previewed ' : ''}
+                      {what}
+                      {entry.ok ? null : (
+                        <span className="tag tag-danger" style={{ marginLeft: 6 }}>
+                          failed
+                        </span>
+                      )}
+                    </span>
+                    <span className="ops-cell faint">{where}</span>
+                    <span className="ops-cell faint" title={entry.at}>
+                      {sinceLabel(entry.at)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : null}
+      </div>
 
       <JsonDrawer
         open={Boolean(viewRow)}
