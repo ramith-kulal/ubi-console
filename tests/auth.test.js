@@ -27,8 +27,11 @@ import {
   REFRESH_TTL_SECONDS,
   TOKEN_TYPE_ACCESS,
   TOKEN_TYPE_REFRESH,
+  MAX_SESSION_SECONDS,
   createTokenPair,
+  createRefreshToken,
   newSessionId,
+  sessionAgedOut,
   verifySessionToken,
   verifyToken,
   accessCookieOptions,
@@ -238,5 +241,50 @@ describe('auth: telling a second tab from a second party', () => {
     // it has to stay in "two tabs started together" territory.
     expect(REFRESH_RACE_GRACE_SECONDS <= 60).toBeTruthy();
     expect(REFRESH_RACE_GRACE_SECONDS > 0).toBeTruthy();
+  });
+});
+
+describe('auth: the absolute session ceiling', () => {
+  it('lets a fresh login through', () => {
+    expect(sessionAgedOut(nowish())).toBeFalsy();
+    expect(sessionAgedOut(nowish() - 60)).toBeFalsy();
+  });
+
+  it('refuses a login that has been rolling for longer than the ceiling', () => {
+    // Rotation on its own never ends: without this, a token stolen once could
+    // be refreshed forward indefinitely.
+    expect(sessionAgedOut(nowish() - MAX_SESSION_SECONDS - 1)).toBeTruthy();
+  });
+
+  it('treats a token minted before ath existed as not aged out', () => {
+    // Old tokens still in the wild must not all 401 at once on deploy.
+    expect(sessionAgedOut(null)).toBeFalsy();
+    expect(sessionAgedOut(undefined)).toBeFalsy();
+  });
+
+  it('never mints a refresh token that outlives its session', async () => {
+    // An hour before the ceiling, a 12h refresh token would outlive the login
+    // it belongs to and make the ceiling advisory.
+    const ath = nowish() - MAX_SESSION_SECONDS + 3600;
+    const token = await createRefreshToken('ramith', newSessionId(), ath);
+    const claims = await verifyToken(token, TOKEN_TYPE_REFRESH);
+    expect(claims.exp <= ath + MAX_SESSION_SECONDS + 2).toBeTruthy();
+  });
+
+  it('refuses an access token from a session past its ceiling', async () => {
+    const aged = nowish() - MAX_SESSION_SECONDS - 10;
+    const { accessToken } = await createTokenPair('ramith', newSessionId(), aged);
+    // The signature is fine and exp is in the future; the ceiling is what stops it.
+    expect(await verifyToken(accessToken, TOKEN_TYPE_ACCESS)).toBeTruthy();
+    expect(await verifySessionToken(accessToken)).toBeNull();
+  });
+
+  it('carries ath unchanged through a rotation', async () => {
+    const first = await createTokenPair('ramith');
+    const rotated = await createTokenPair('ramith', first.sid, first.ath);
+    const a = await verifyToken(first.accessToken, TOKEN_TYPE_ACCESS);
+    const b = await verifyToken(rotated.accessToken, TOKEN_TYPE_ACCESS);
+    expect(b.ath).toBe(a.ath);
+    expect(b.sid).toBe(a.sid);
   });
 });

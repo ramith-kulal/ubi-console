@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import secureFetch from './secureFetch';
 
 function isScalar(value) {
   return (
@@ -53,7 +54,7 @@ export default function RowEditorDrawer({ open, table, row, onClose, onChanged }
       try {
         // The primary key columns come from the server; we send the whole row and
         // let it pick out the key it needs.
-        const res = await fetch('/api/row', {
+        const res = await secureFetch('/api/row', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ action: 'preview', table, key: pickKeyCandidates(row) }),
@@ -136,7 +137,7 @@ export default function RowEditorDrawer({ open, table, row, onClose, onChanged }
 
     setLoading(true);
     try {
-      const res = await fetch('/api/row', {
+      const res = await secureFetch('/api/row', {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -165,7 +166,7 @@ export default function RowEditorDrawer({ open, table, row, onClose, onChanged }
     setNotice(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/row', {
+      const res = await secureFetch('/api/row', {
         method: 'DELETE',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ table, key, confirmToken: loaded.deleteToken }),

@@ -1,13 +1,16 @@
 import { cookies } from 'next/headers';
 import {
   REFRESH_COOKIE,
+  REFRESH_TTL_SECONDS,
   TOKEN_TYPE_REFRESH,
   accessCookieOptions,
   createTokenPair,
   expiredCookie,
   refreshCookieOptions,
+  sessionAgedOut,
   verifyToken,
 } from '@/lib/auth';
+import { userExists } from '@/lib/session-server';
 import {
   isRevoked,
   revokeJti,
@@ -52,6 +55,34 @@ export async function POST() {
     );
   }
 
+  /*
+   * The absolute ceiling. Rotation on its own never ends: each refresh mints
+   * another 12-hour token, so without this a token stolen once could be rolled
+   * forward indefinitely. Past the ceiling the only way on is a password.
+   */
+  if (sessionAgedOut(claims.ath)) {
+    revokeSession(claims.sid, fullWindow());
+    clear(jar);
+    return Response.json(
+      { error: 'Session has reached its maximum age — sign in again', code: 'SESSION_AGED_OUT' },
+      { status: 401 }
+    );
+  }
+
+  /*
+   * The account must still exist. Removing someone from users.json otherwise
+   * does nothing to the session they are already holding.
+   */
+  if (!userExists(claims.username)) {
+    console.error(`[auth] refresh for an account that no longer exists: ${claims.username}`);
+    revokeSession(claims.sid, fullWindow());
+    clear(jar);
+    return Response.json(
+      { error: 'Account no longer exists', code: 'ACCOUNT_GONE' },
+      { status: 401 }
+    );
+  }
+
   // The session was ended deliberately — logout, or an earlier reuse.
   if (isRevoked({ sid: claims.sid })) {
     clear(jar);
@@ -86,7 +117,10 @@ export async function POST() {
       `[auth] refresh token REUSE detected user=${claims.username} sid=${claims.sid} ` +
         '— revoking the whole session'
     );
-    revokeSession(claims.sid, claims.exp);
+    // The full window, NOT this token's exp: whoever rotated before us holds a
+    // newer token with a later expiry, and bounding the entry by the older
+    // one would let the "killed" session come back to life when it lapsed.
+    revokeSession(claims.sid, fullWindow());
     clear(jar);
     return Response.json(
       { error: 'Session has been ended', code: 'REFRESH_REUSED' },
@@ -98,7 +132,12 @@ export async function POST() {
   // the two leaves the old token dead rather than alive alongside a new one.
   revokeJti(claims.jti, claims.exp);
 
-  const { accessToken, refreshToken } = await createTokenPair(claims.username, claims.sid);
+  // claims.ath is carried through unchanged — see MAX_SESSION_SECONDS.
+  const { accessToken, refreshToken } = await createTokenPair(
+    claims.username,
+    claims.sid,
+    claims.ath || undefined
+  );
 
   const access = accessCookieOptions();
   const refresh = refreshCookieOptions();
@@ -106,6 +145,17 @@ export async function POST() {
   jar.set(refresh.name, refreshToken, refresh);
 
   return Response.json({ ok: true, username: claims.username });
+}
+
+/**
+ * The longest life any token on a session could still have.
+ *
+ * Revocation entries are bounded by this rather than by the exp of whatever
+ * token happened to be presented, because a party that already rotated holds
+ * something newer.
+ */
+function fullWindow() {
+  return Math.floor(Date.now() / 1000) + REFRESH_TTL_SECONDS;
 }
 
 function clear(jar) {

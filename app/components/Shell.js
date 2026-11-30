@@ -9,6 +9,7 @@
  */
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import PokeBall from './PokeBall';
 import PokeToggle from './PokeToggle';
@@ -35,13 +36,36 @@ export default function Shell({ username, children }) {
   // lands on the login page mid-task.
   useSessionRefresh();
 
+  const [logoutError, setLogoutError] = useState(null);
+
+  /**
+   * Log out, and only claim to have done so if the server agreed.
+   *
+   * Navigating to /login regardless was a real bug: a refused logout left the
+   * session fully alive on the server while the operator saw a login page and
+   * reasonably concluded they were out. On a shared machine that is the whole
+   * failure.
+   */
   async function logout() {
-    await fetch('/api/logout', { method: 'POST' });
+    setLogoutError(null);
+    try {
+      const res = await fetch('/api/logout', { method: 'POST' });
+      if (!res.ok) {
+        setLogoutError('Logout failed — your session is still active. Try again.');
+        return;
+      }
+    } catch {
+      setLogoutError('Logout could not reach the server — your session is still active.');
+      return;
+    }
+
     // The server has already dropped the AES key for this login; throwing away
     // the browser's copy too means the next login negotiates a fresh one rather
     // than quoting a session id the server has forgotten.
     resetSecureSession();
-    router.push('/login');
+    // `signedout` tells the login page not to silently trade the refresh token
+    // for a new session and send us straight back in.
+    router.push('/login?signedout=1');
     router.refresh();
   }
 
@@ -72,6 +96,11 @@ export default function Shell({ username, children }) {
 
         <span className="topbar-user">{username}</span>
         <PokeToggle />
+        {logoutError ? (
+          <span className="tag tag-danger" title={logoutError}>
+            still signed in
+          </span>
+        ) : null}
         <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
           Logout
         </button>

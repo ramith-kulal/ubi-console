@@ -135,7 +135,7 @@ export default function OpsConsole() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/ops', { cache: 'no-store' });
+        const res = await secureFetch('/api/ops', { cache: 'no-store' });
         const data = await res.json();
         if (!res.ok) {
           setConfigError(data.error || `Could not load config (HTTP ${res.status})`);

@@ -26,7 +26,18 @@ import { ACCESS_COOKIE, verifySessionToken } from './lib/auth.js';
  * access token is no longer good. It is not unauthenticated — it demands a
  * valid, unrevoked, httpOnly refresh cookie.
  */
-const PUBLIC_PATHS = new Set(['/login', '/api/login', '/api/auth/refresh']);
+/**
+ * /api/auth/refresh is public because it is by definition reached when the
+ * access token is no longer good.
+ *
+ * /api/logout is public for the same reason, and leaving it out was a real
+ * bug: once the 2h access token lapsed, the Edge gate answered 401 and the
+ * logout handler never ran — so nothing was revoked, neither cookie was
+ * cleared, and the still-valid refresh cookie let the login page sign the user
+ * straight back in. Neither route is unauthenticated: both derive everything
+ * from verified cookie tokens and do nothing when none verifies.
+ */
+const PUBLIC_PATHS = new Set(['/login', '/api/login', '/api/auth/refresh', '/api/logout']);
 
 export async function middleware(request) {
   const { pathname } = request.nextUrl;

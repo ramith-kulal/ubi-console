@@ -23,6 +23,9 @@ export async function POST(request) {
 
   // One session id across both tokens, so logout can kill the pair with a
   // single revocation entry instead of having to catch each token separately.
+  // ath (auth time) is stamped here and carried unchanged through every later
+  // rotation — it is what makes MAX_SESSION_SECONDS a ceiling on the login
+  // rather than on each individual token.
   const { sid, accessToken, refreshToken } = await createTokenPair(who);
 
   const jar = cookies();

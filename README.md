@@ -365,6 +365,18 @@ writes the `sid` to [lib/token-revocation.js](lib/token-revocation.js), so both 
 and anything later minted from that login stop working. The list is on disk, pruned once
 entries expire, and written atomically.
 
+**There is an absolute ceiling.** Rotation on its own never ends — each refresh mints
+another 12-hour token — so an `ath` (auth time) claim is stamped at login, carried
+unchanged through every rotation, and refused past `MAX_SESSION_SECONDS` (24h). The
+refresh route also re-checks that the account still exists, so removing someone from
+`users.json` actually ends the sessions they are already holding.
+
+**Revocation entries are bounded by the longest life any token on that session could
+have**, never by the exp of whichever token was presented. That distinction is not
+cosmetic: if a second party has already rotated the session they hold a newer token with
+a later expiry, and bounding the entry by the older one lets the denylist lapse while
+their token is still valid — quietly resurrecting a session hours after it was killed.
+
 **Refresh rotates, and reuse is treated as compromise.** Each refresh burns the token it
 spent. Presenting an already-spent one means the session is no longer exclusively the
 operator's, so the whole `sid` is revoked — which does force a fresh login, and that is

@@ -1,21 +1,56 @@
 /**
- * UAT Operations proxy — forwards requests to the UAT backend.
+ * UAT Operations proxy — forwards requests to the KCC UAT backend.
  *
- * The browser cannot call http://3.7.233.228:8081 directly because of CORS, so
- * every request from the UATOpsConsole component goes through this proxy.
+ * The browser cannot call the KCC UAT host directly because of CORS, so every
+ * request from the UATOpsConsole component goes through this proxy.
  *
- *   GET  /api/uat-ops/config       →  GET  http://3.7.233.228:8081/operations/config
- *   POST /api/uat-ops/search       →  POST http://3.7.233.228:8081/operations/search
- *   POST /api/uat-ops/view-json    →  POST http://3.7.233.228:8081/operations/view-json
- *   POST /api/uat-ops/plan         →  POST http://3.7.233.228:8081/operations/plan
- *   POST /api/uat-ops/execute      →  POST http://3.7.233.228:8081/operations/execute
+ *   GET  /api/uat-ops/config       →  GET  <UAT_BASE>/config
+ *   POST /api/uat-ops/search       →  POST <UAT_BASE>/search
+ *   POST /api/uat-ops/view-json    →  POST <UAT_BASE>/view-json
+ *   POST /api/uat-ops/plan         →  POST <UAT_BASE>/plan
+ *   POST /api/uat-ops/execute      →  POST <UAT_BASE>/execute
  */
 
 import { requireSession } from '@/lib/session-server';
+import { maskForLog } from '@/lib/ops-actions';
+import { withEncryption } from '@/lib/secure-route';
+
+/**
+ * A log line that cannot leak a payload.
+ *
+ * `JSON.stringify(body).slice(0, 200)` was unsafe by construction: the body's
+ * sensitive fields are not fixed, and an Aadhaar search wrote the number
+ * straight into the log that /api/ops goes out of its way to mask. Only known
+ * non-sensitive fields are named here, and the search value goes through the
+ * same mask /api/ops uses.
+ */
+function describeBody(body) {
+  if (!body || typeof body !== 'object') return '';
+  const parts = [];
+  for (const key of ['state', 'table', 'action', 'searchField', 'limit', 'offset']) {
+    if (body[key] !== undefined) parts.push(`${key}=${body[key]}`);
+  }
+  if (body.searchValue !== undefined) {
+    parts.push(`searchValue=${maskForLog(body.searchField, body.searchValue)}`);
+  }
+  return parts.join(' ');
+}
 
 export const runtime = 'nodejs';
 
-const UAT_BASE = 'http://3.7.233.228:8081/operations';
+/**
+ * The real KCC UAT instance. The host must always carry the `uat` infix — the
+ * production host is the same name without it, so a three-character slip here
+ * would point this console's delete actions at live customer data.
+ *
+ * The `/v1` prefix is deliberate. The bank's gateway routes `/v1/...` to the
+ * backend (the ETB/NTB frontends reach it that way), whereas a bare
+ * `/operations` path is not known to be mapped there. ubi-backend mounts the
+ * operations router on both `/operations` and `/v1/operations`, and both skip
+ * the ECDH and JWT middleware, so either works against the backend directly —
+ * only `/v1` is proven to survive the gateway.
+ */
+const UAT_BASE = 'https://kccnewuat.unionbankofindia.bank.in/v1/operations';
 
 /** Build the upstream URL from the catch-all path segments. */
 function upstreamUrl(pathSegments) {
@@ -23,7 +58,7 @@ function upstreamUrl(pathSegments) {
   return `${UAT_BASE}/${sub}`;
 }
 
-export async function GET(request, { params }) {
+async function handleGET(request, { params }) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -57,7 +92,7 @@ export async function GET(request, { params }) {
   }
 }
 
-export async function POST(request, { params }) {
+async function handlePOST(request, { params }) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -89,10 +124,7 @@ export async function POST(request, { params }) {
       );
     }
 
-    console.log(
-      `[uat-ops] POST ${path.join('/')} user=${session.username}`,
-      JSON.stringify(body).slice(0, 200)
-    );
+    console.log(`[uat-ops] POST ${path.join('/')} user=${session.username} ${describeBody(body)}`);
 
     return Response.json(data, { status: res.status });
   } catch (err) {
@@ -103,3 +135,11 @@ export async function POST(request, { params }) {
     );
   }
 }
+
+/*
+ * Wrapped like the local routes: this proxy returns the same applicant rows,
+ * so leaving it outside the encrypted channel would have made
+ * OPS_ENCRYPTION=required a guarantee that quietly did not hold on this screen.
+ */
+export const GET = withEncryption(handleGET);
+export const POST = withEncryption(handlePOST);

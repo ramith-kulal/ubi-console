@@ -18,32 +18,64 @@
  *                       fired. Refreshing the moment the tab is looked at again
  *                       closes that window.
  *
- * Failures are deliberately silent. If the refresh is refused — logged out
- * elsewhere, session revoked, token reused — the next real request gets a 401
- * and the console surfaces it there, where the operator is actually looking. A
- * toast fired by a background timer would be noise in the common case (brief
- * network blip) and duplicated in the real one.
+ * A NETWORK failure is silent — offline, or the server mid-restart — because
+ * the next trigger will simply try again. A REFUSAL is not: SESSION_REVOKED,
+ * REFRESH_REUSED, SESSION_AGED_OUT and ACCOUNT_GONE all mean the session is
+ * deliberately over, and swallowing those left the operator clicking into
+ * repeated 401s with nothing explaining why. Those send them to the login page.
  */
 
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 const REFRESH_EVERY_MS = 30 * 60 * 1000;
 
+/** Don't stack refreshes when the timer and the visibility handler coincide. */
+const MIN_GAP_MS = 5 * 60 * 1000;
+
 export default function useSessionRefresh() {
+  const router = useRouter();
+
   useEffect(() => {
     let stopped = false;
+    let inFlight = null;
+    let lastOk = 0;
 
-    async function refresh() {
-      if (stopped) return;
-      try {
-        await fetch('/api/auth/refresh', { method: 'POST' });
-      } catch {
-        /* offline or mid-restart; the next trigger will try again */
-      }
+    async function refresh(force = false) {
+      if (stopped || inFlight) return;
+      if (!force && Date.now() - lastOk < MIN_GAP_MS) return;
+
+      inFlight = (async () => {
+        try {
+          const res = await fetch('/api/auth/refresh', { method: 'POST' });
+
+          if (res.ok) {
+            lastOk = Date.now();
+            return;
+          }
+
+          /*
+           * A refused refresh is not the same as a flaky one. These three mean
+           * the session is deliberately over — logged out elsewhere, replayed,
+           * or past its maximum age — and leaving the operator clicking into
+           * repeated 401s with no explanation is the failure worth avoiding.
+           */
+          const { code } = await res.json().catch(() => ({}));
+          if (['SESSION_REVOKED', 'REFRESH_REUSED', 'SESSION_AGED_OUT', 'ACCOUNT_GONE'].includes(code)) {
+            router.replace('/login?signedout=1');
+          }
+        } catch {
+          /* offline or mid-restart; the next trigger will try again */
+        } finally {
+          inFlight = null;
+        }
+      })();
+
+      await inFlight;
     }
 
-    refresh();
-    const timer = setInterval(refresh, REFRESH_EVERY_MS);
+    refresh(true);
+    const timer = setInterval(() => refresh(true), REFRESH_EVERY_MS);
 
     function onVisibility() {
       if (document.visibilityState === 'visible') refresh();
@@ -55,5 +87,5 @@ export default function useSessionRefresh() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [router]);
 }

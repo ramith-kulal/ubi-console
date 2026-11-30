@@ -14,6 +14,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import secureFetch from './secureFetch';
 import dynamic from 'next/dynamic';
 import { sql as sqlLang } from '@codemirror/lang-sql';
 import { statementBadge } from '@/lib/query-guard';
@@ -53,7 +54,7 @@ export default function QueryConsole() {
   /* ---------------------------------------------------------- table tree */
   const loadTree = useCallback(async () => {
     try {
-      const res = await fetch('/api/query/tables', { cache: 'no-store' });
+      const res = await secureFetch('/api/query/tables', { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) {
         setTreeError(data.error || `Could not load tables (HTTP ${res.status})`);
@@ -97,7 +98,7 @@ export default function QueryConsole() {
     setRunning(true);
     setError(null);
     try {
-      const res = await fetch('/api/query/execute', {
+      const res = await secureFetch('/api/query/execute', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ sql: sqlToRun, confirmToken }),
@@ -132,7 +133,7 @@ export default function QueryConsole() {
     // Everything that writes: preview first, always.
     setRunning(true);
     try {
-      const res = await fetch('/api/query/preview', {
+      const res = await secureFetch('/api/query/preview', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ sql: sqlText }),
@@ -200,7 +201,7 @@ export default function QueryConsole() {
     setError(null);
     setRunning(true);
     try {
-      const res = await fetch('/api/query/execute', {
+      const res = await secureFetch('/api/query/execute', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ sql: statement }),

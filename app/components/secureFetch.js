@@ -80,10 +80,17 @@ async function performHandshake() {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ clientPublicKey: toHex(rawPublic) }),
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    const { code } = await res.json().catch(() => ({}));
+    console.warn(`[secureFetch] handshake refused (HTTP ${res.status}${code ? ' ' + code : ''})`);
+    return null;
+  }
 
   const data = await res.json();
-  if (!data?.sessionId || !data?.serverPublicKey) return null;
+  if (!data?.sessionId || !data?.serverPublicKey) {
+    console.warn('[secureFetch] handshake response was missing a key or a session id');
+    return null;
+  }
 
   const serverKey = await sub.importKey(
     'raw',
@@ -247,6 +254,10 @@ export default async function secureFetch(url, init = {}) {
     if (text.includes('ECDH_SESSION_EXPIRED') || text.includes('ECDH_SESSION_MISSING')) {
       resetSecureSession();
       const fresh = await ensureSession();
+      // If the re-handshake failed, hand back the original 401 rather than
+      // retrying in the clear. A visible failure beats a silent downgrade that
+      // puts PII on the wire exactly when the channel is known to be broken.
+      if (!fresh) return res;
       res = await callOnce(url, init, fresh);
     }
   }

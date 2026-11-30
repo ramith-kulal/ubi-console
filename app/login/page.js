@@ -5,6 +5,22 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import PokeBall from '../components/PokeBall';
 import Pokemon from '../components/Pokemon';
 
+/**
+ * Where to send someone after they sign in.
+ *
+ * `next` comes from the query string, so it is attacker-controlled. A bare
+ * startsWith('/') check passes "//evil.example" and "/\\evil.example", both of
+ * which browsers resolve as protocol-relative URLs to another origin — so a
+ * link to this console's own login page could land an authenticated operator
+ * somewhere else entirely. Only a single-slash-rooted internal path is allowed.
+ */
+function safeNext(next) {
+  if (typeof next !== 'string') return '/deploy';
+  if (!next.startsWith('/')) return '/deploy';
+  if (next.startsWith('//') || next.startsWith('/\\')) return '/deploy';
+  return next;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -25,12 +41,13 @@ export default function LoginPage() {
    */
   useEffect(() => {
     let cancelled = false;
+    // An explicit logout must not be undone by the silent re-login below.
+    if (searchParams.get('signedout')) return undefined;
     (async () => {
       try {
         const res = await fetch('/api/auth/refresh', { method: 'POST' });
         if (!res.ok || cancelled) return;
-        const next = searchParams.get('next');
-        router.replace(next && next.startsWith('/') ? next : '/deploy');
+        router.replace(safeNext(searchParams.get('next')));
         router.refresh();
       } catch {
         /* no usable refresh token — the password form is the way in */
@@ -73,8 +90,7 @@ export default function LoginPage() {
         return;
       }
 
-      const next = searchParams.get('next');
-      router.push(next && next.startsWith('/') ? next : '/deploy');
+      router.push(safeNext(searchParams.get('next')));
       router.refresh();
     } catch (err) {
       setError(`Login request failed: ${err.message}`);

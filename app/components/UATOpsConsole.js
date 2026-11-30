@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * UATOpsConsole — Operations Console that calls the UAT backend REST API
- * at http://3.7.233.228:8081/operations/* (through the /api/uat-ops proxy).
+ * UATOpsConsole — Operations Console that calls the KCC UAT backend REST API
+ * at https://kccnewuat.unionbankofindia.bank.in/v1/operations/*
+ * (through the /api/uat-ops proxy).
  *
  * Flow:
  *   1. Config is loaded (from backend or hardcoded fallback)
@@ -18,6 +19,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import JsonDrawer from './JsonDrawer';
 import PokeBall from './PokeBall';
+import secureFetch from './secureFetch';
 import Pokemon, { PokemonFx, speciesFor } from './Pokemon';
 import usePokeMode from './usePokeMode';
 import {
@@ -31,7 +33,9 @@ import {
 
 /* ------------------------------------------------------------------ constants */
 
-const UAT_HOST = 'http://3.7.233.228:8081';
+// Display/reference only — every request goes through the /api/uat-ops proxy,
+// which owns the real upstream base URL.
+const UAT_HOST = 'https://kccnewuat.unionbankofindia.bank.in';
 
 const STATE_GROUPS = [
   'KARNATAKA', 'MP', 'TELANGANA', 'ANDHRA', 'UP',
@@ -216,7 +220,7 @@ export default function UATOpsConsole() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/uat-ops/config', { cache: 'no-store' });
+        const res = await secureFetch('/api/uat-ops/config', { cache: 'no-store' });
         if (res.ok) {
           // config loaded successfully — we can use server-provided values in the future
           await res.json();
@@ -284,7 +288,7 @@ export default function UATOpsConsole() {
         let res;
         if (hasFilter) {
           // Filtered search
-          res = await fetch('/api/uat-ops/search', {
+          res = await secureFetch('/api/uat-ops/search', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({
@@ -298,7 +302,7 @@ export default function UATOpsConsole() {
           });
         } else {
           // Unfiltered / initial data fetch via /data endpoint
-          res = await fetch('/api/uat-ops/data', {
+          res = await secureFetch('/api/uat-ops/data', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({
@@ -311,7 +315,7 @@ export default function UATOpsConsole() {
 
           // Fallback to /search without filter if /data is not mounted
           if (res.status === 404 || res.status === 405) {
-            res = await fetch('/api/uat-ops/search', {
+            res = await secureFetch('/api/uat-ops/search', {
               method: 'POST',
               headers: { 'content-type': 'application/json' },
               body: JSON.stringify({
@@ -392,7 +396,7 @@ export default function UATOpsConsole() {
   async function viewFullRow(row) {
     setBusy(true);
     try {
-      const res = await fetch('/api/uat-ops/view-json', {
+      const res = await secureFetch('/api/uat-ops/view-json', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -453,7 +457,7 @@ export default function UATOpsConsole() {
         body.params = { fieldPath: current.param };
       }
 
-      const res = await fetch('/api/uat-ops/plan', {
+      const res = await secureFetch('/api/uat-ops/plan', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
@@ -490,7 +494,7 @@ export default function UATOpsConsole() {
         body.confirmText = dialog.row.id;
       }
 
-      const res = await fetch('/api/uat-ops/execute', {
+      const res = await secureFetch('/api/uat-ops/execute', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),

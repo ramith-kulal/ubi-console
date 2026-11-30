@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
+  REFRESH_TTL_SECONDS,
   TOKEN_TYPE_REFRESH,
   expiredCookie,
   verifySessionToken,
@@ -33,9 +34,19 @@ export async function POST() {
 
   const sid = accessClaims?.sid || refreshClaims?.sid || null;
   if (sid) {
-    // Hold the entry until the longest-lived token on this session would have
-    // expired anyway; past that it is protecting nothing.
-    const until = Math.max(accessClaims?.exp || 0, refreshClaims?.exp || 0);
+    /*
+     * Bounded by the longest life ANY token on this sid could have, not by the
+     * exp of the ones in this browser's jar.
+     *
+     * Using the presented exp was a real bug: if someone else had already
+     * rotated this session they hold a newer token with a later exp, and the
+     * denylist entry would lapse while their token was still signature-valid —
+     * quietly un-revoking the session some hours after the logout that was
+     * supposed to end it. No refresh token can be minted with more than
+     * REFRESH_TTL_SECONDS left, so this is a safe upper bound, and
+     * revokeSession never shortens an existing entry.
+     */
+    const until = Math.floor(Date.now() / 1000) + REFRESH_TTL_SECONDS;
     revokeSession(sid, until);
     // The derived AES keys belong to this login and are useless after it. Drop
     // them rather than leave them sitting in memory for their full hour.
