@@ -113,10 +113,12 @@ async function handlePOST(request) {
 
       // Masked, not raw: an Aadhaar number in this line would outlive the
       // search for as long as the log is kept.
-      console.log(
-        `[ops] SEARCH user=${session.username} ${built.table}.${built.field}=` +
-          `${maskForLog(built.field, built.value)} rows=${result.rowCount}`
-      );
+      // An unfiltered listing has no field, and "TABLE.null=" read like a bug
+      // in the log rather than the full-table listing it actually is.
+      const what = built.filtered
+        ? `${built.table}.${built.field}=${maskForLog(built.field, built.value)}`
+        : `${built.table} (no filter)`;
+      console.log(`[ops] SEARCH user=${session.username} ${what} rows=${result.rowCount}`);
 
       return Response.json({
         ok: true,

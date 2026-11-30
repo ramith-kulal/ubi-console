@@ -265,6 +265,7 @@ lib/confirm-token.js  stateless HMAC confirm tokens
 lib/staging.js        upload scratch space
 lib/auth.js           jose JWT access+refresh pair (Edge-verifiable in middleware.js)
 lib/token-revocation.js  disk-backed denylist -- what makes logout mean something
+lib/uat-audit.js      rolling record of the last 200 changes made on UAT
 lib/ecdh.js           P-256 ECDH + HKDF-SHA256 + AES-256-GCM  <- mirrors ubi-backend
 lib/ecdh-store.js     derived AES keys, in memory only, bound to a login
 lib/secure-route.js   withEncryption() -- decrypts the request, encrypts the reply
@@ -432,6 +433,47 @@ anything that logs HTTP bodies. In the default `optional` mode a caller may simp
 decline to encrypt, so it is payload hygiene and **not an access control** —
 authentication is the JWT. `OPS_ENCRYPTION=required` is the mode that forecloses
 plaintext, at the cost of every non-browser client needing a handshake first.
+
+---
+
+## UAT activity log
+
+Every change made through the UAT proxy is recorded: **who did it, what it was, and
+when**. The last 200 are kept — the oldest fall off the end — and shown in a `Recent
+activity` panel on `/uat-operations`.
+
+Only the operations that CHANGE something are recorded (`plan` and `execute`). Reads are
+deliberately excluded: a tester clicking around produces dozens of searches, and with a
+200-entry window they would push every actual change out within an afternoon.
+`AUDITED_OPS` in [lib/uat-audit.js](lib/uat-audit.js) is the one place to change that.
+`plan` is kept alongside `execute` because it records intent — a change previewed and
+then abandoned leaves no other trace.
+
+**The trail must not become a second copy of the data it audits.** No request bodies and
+no response rows are stored. An allowlist of named fields is kept (`state`, `table`,
+`action`, `id`, `status`, `searchField`) and any search value goes through the same mask
+`/api/ops` uses, so an Aadhaar number cannot land in it — a denylist would mean every new
+backend field is logged in full until somebody notices. There is a test that asserts a
+PAN, an account number and a nested Aadhaar all fail to appear in the file.
+
+Written by the proxy as a side effect of the operation it describes, read through
+`GET /api/uat-audit`. There is no endpoint that writes or clears it from the browser: a
+log the caller can edit proves nothing.
+
+## Accounts
+
+```bash
+node scripts/add-user.js <username>                 # prompts, TTY only
+node scripts/add-user.js <username> --generate      # mints one and prints it once
+node scripts/add-user.js <username> --reset         # replace an existing hash
+```
+
+`--generate` is for handing a tester an account without a back-and-forth: it invents a
+20-character password, writes only the bcrypt hash, and prints the password once. It
+still never takes a password as an argument — that is what keeps secrets out of shell
+history and `ps` — so the password here is *output*. Nothing stores it: lost means reset,
+not recover. The generated alphabet omits `l/1/I` and `O/0`, because these get read off a
+screen and dictated over a call.
 
 ---
 

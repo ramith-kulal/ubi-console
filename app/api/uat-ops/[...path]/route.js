@@ -107,6 +107,24 @@ async function handlePOST(request, { params }) {
     return Response.json({ error: 'Malformed request body' }, { status: 400 });
   }
 
+  /*
+   * What the operation actually was.
+   *
+   * /execute posts only `{ confirmToken }` — the action, table and row are
+   * known to the browser and to nothing else by then, so an audit entry built
+   * from the body alone reads "ramith ran execute" and answers nothing. The
+   * caller sends them as x-ops-* headers instead of in the body, because the
+   * body is forwarded upstream verbatim and the backend's contract is not ours
+   * to extend. This proxy builds its own upstream headers, so these never leave
+   * the box.
+   */
+  const context = {
+    action: request.headers.get('x-ops-action') || undefined,
+    state: request.headers.get('x-ops-state') || undefined,
+    table: request.headers.get('x-ops-table') || undefined,
+    id: request.headers.get('x-ops-id') || undefined,
+  };
+
   // Only the operations that change something are recorded; see lib/uat-audit.js.
   const audited = isAudited(path);
   const startedAt = Date.now();
@@ -129,6 +147,7 @@ async function handlePOST(request, { params }) {
           op,
           user: session.username,
           body,
+          context,
           status: res.status,
           ok: false,
           elapsedMs: Date.now() - startedAt,
@@ -150,6 +169,7 @@ async function handlePOST(request, { params }) {
         op,
         user: session.username,
         body,
+        context,
         status: res.status,
         ok: res.ok,
         elapsedMs: Date.now() - startedAt,

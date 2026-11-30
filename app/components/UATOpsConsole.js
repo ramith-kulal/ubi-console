@@ -549,7 +549,16 @@ export default function UATOpsConsole() {
 
       const res = await secureFetch('/api/uat-ops/execute', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          // Not in the body: the body goes upstream verbatim and the backend's
+          // contract is not ours to extend. The proxy reads these for the
+          // activity log and drops them.
+          'x-ops-action': dialog.actionDef.action,
+          'x-ops-state': stateGroup,
+          'x-ops-table': tableKey,
+          'x-ops-id': String(dialog.row.id ?? ''),
+        },
         body: JSON.stringify(body),
       });
       const data = await res.json();

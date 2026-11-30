@@ -28,7 +28,42 @@ import bcrypt from 'bcryptjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const USERS_PATH = path.join(__dirname, '..', 'users.json');
+/**
+ * Resolved from the working directory, NOT from __dirname.
+ *
+ * This used to be `path.join(__dirname, '..', 'users.json')` while
+ * lib/session-server.js reads `path.join(process.cwd(), 'users.json')`. When
+ * those two disagree — a pm2 app whose cwd is not the project root, a symlinked
+ * release directory — accounts get written to one file and read from another,
+ * and the only symptom is a login that fails with a correct password. Every
+ * other data file in this app resolves from cwd, so the writer now matches.
+ *
+ * assertProjectRoot() below makes the agreement provable rather than hoped for.
+ */
+const USERS_PATH = path.join(process.cwd(), 'users.json');
+
+/**
+ * Refuse to write unless the working directory really is this project.
+ *
+ * Writing a credential file into whatever directory someone happened to be in
+ * is worse than failing: it looks like it worked.
+ */
+function assertProjectRoot() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+    if (pkg.name === 'ubi-ops') return;
+  } catch {
+    /* fall through to the error below */
+  }
+  console.error(
+    `This must be run from the ubi-console project root.
+` +
+      `  cwd is: ${process.cwd()}
+` +
+      `  Run:    cd <ubi-console>  &&  node scripts/add-user.js <username>`
+  );
+  process.exit(1);
+}
 const BCRYPT_ROUNDS = 12;
 const MIN_LENGTH = 12;
 const GENERATED_LENGTH = 20;
@@ -87,12 +122,30 @@ function promptHidden(question) {
 
 async function main() {
   const args = process.argv.slice(2);
+
+  assertProjectRoot();
+
+  /*
+   * --list answers the question that is actually asked when a login fails:
+   * which file is being read, and who is in it. The app reads this exact path.
+   */
+  if (args.includes('--list')) {
+    console.log(`users.json: ${USERS_PATH}`);
+    const users = readUsers();
+    if (!users.length) {
+      console.log('  (no accounts)');
+    } else {
+      for (const u of users) console.log(`  ${u.username}`);
+    }
+    return;
+  }
   const username = args.find((a) => !a.startsWith('--'));
   const reset = args.includes('--reset');
   const generate = args.includes('--generate');
 
   if (!username) {
     console.error('usage: node scripts/add-user.js <username> [--reset] [--generate]');
+    console.error('       node scripts/add-user.js --list');
     process.exit(1);
   }
   if (!/^[a-zA-Z0-9._-]{2,64}$/.test(username)) {
