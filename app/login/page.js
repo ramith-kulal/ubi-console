@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PokeBall from '../components/PokeBall';
 import Pokemon, { PokemonFx } from '../components/Pokemon';
+import PokeToggle from '../components/PokeToggle';
 import { GREETINGS, pickFrom } from '../poke-copy';
 
 /** The welcoming committee on the login card. */
@@ -114,6 +115,10 @@ export default function LoginPage() {
 
   return (
     <div className="login-wrap">
+      <div className="login-toggle">
+        <PokeToggle />
+      </div>
+
       <form className="login-card" onSubmit={submit}>
         <div className="pk-login-mascot pk-zap">
           <Pokemon name="pikachu" size={58} idle />

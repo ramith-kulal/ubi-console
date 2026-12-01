@@ -555,6 +555,24 @@ table.grid tr.is-live:hover {
   place-items: center;
   background: var(--bg);
 }
+/*
+ * The Poke mode toggle on the login page.
+ *
+ * Styled here rather than in poke-theme.css on purpose: this has to be
+ * positioned in BOTH modes. If the rule only applied while the skin was on,
+ * turning it off would move the one control that turns it back on.
+ *
+ * `fixed` rather than absolute because .login-wrap is a centring grid with no
+ * positioning of its own, and giving it `position: relative` to host one
+ * button would change a layout four other things sit inside.
+ */
+.login-toggle {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 30;
+}
+
 .login-card {
   width: 330px;
   background: var(--bg-raised);
