@@ -25,7 +25,6 @@ const NAV = [
   { href: '/deploy', label: 'Deploy', icon: '▸' },
   { href: '/releases', label: 'Releases', icon: '▸' },
   { href: '/saved', label: 'Saved', icon: '▸' },
-  { href: '/uat-operations', label: 'UAT Operations', icon: '◆', section: 'UAT' },
 ];
 
 export default function Shell({ username, children }) {
