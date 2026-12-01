@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PokeBall from '../components/PokeBall';
-import Pokemon from '../components/Pokemon';
+import Pokemon, { PokemonFx } from '../components/Pokemon';
+import { GREETINGS, pickFrom } from '../poke-copy';
+
+/** The welcoming committee on the login card. */
+const WELCOME_PARTY = ['eevee', 'squirtle', 'charmander', 'togepi'];
 
 /**
  * Where to send someone after they sign in.
@@ -58,6 +62,16 @@ export default function LoginPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /**
+   * Which greeting shows.
+   *
+   * Starts at 0 so the server render and the first client render agree, then
+   * moves to a per-visit pick in an effect. Picking during render would be a
+   * hydration mismatch on every single load, for a decoration.
+   */
+  const [greet, setGreet] = useState(0);
+  useEffect(() => setGreet(Date.now()), []);
 
   async function submit(event) {
     event.preventDefault();
@@ -115,11 +129,26 @@ export default function LoginPage() {
           <PokeBall size={20} className="brand-ball" />
           UBI Ops
         </div>
-        <div className="row" style={{ marginBottom: 18 }}>
+
+        {/* Decoration: the form below says what this is and what it wants. */}
+        <div className="pk-greet" aria-hidden="true">
+          {pickFrom(GREETINGS, `g:${greet}`)}
+        </div>
+
+        <div className="row" style={{ marginBottom: 14 }}>
           <span className="env-badge">
             <span className="env-dot" />
             UAT
           </span>
+        </div>
+
+        <div className="pk-party" aria-hidden="true">
+          {WELCOME_PARTY.map((who, i) => (
+            <span key={who} style={{ '--pk-i': i }}>
+              <Pokemon name={who} size={26} idle />
+              <PokemonFx name={who} />
+            </span>
+          ))}
         </div>
 
         <div className="login-field">

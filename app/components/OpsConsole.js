@@ -26,6 +26,7 @@ import JsonDrawer from './JsonDrawer';
 import PokeBall from './PokeBall';
 import secureFetch from './secureFetch';
 import Pokemon, { PokemonFx, speciesFor } from './Pokemon';
+import PokeCelebrate from './PokeCelebrate';
 import usePokeMode from './usePokeMode';
 import {
   gotchaText,
@@ -120,6 +121,17 @@ export default function OpsConsole() {
   const [parade, setParade] = useState(null);
 
   /**
+   * The full-screen catch.
+   *
+   * Deliberately rare. It covers the whole window for two and a half seconds,
+   * so firing it on every search would put confetti over the table somebody is
+   * reading before they delete a row from it. It is kept for the two moments
+   * that are actually an event: a change that went through, and a haul big
+   * enough to be a surprise.
+   */
+  const [celebrate, setCelebrate] = useState(null);
+
+  /**
    * Poke mode, in JS rather than CSS, for the two strings that are REPLACED
    * rather than added to. Everything additive (the flavour line, the chip) is
    * gated in the stylesheet instead, so it never reaches the accessibility
@@ -210,6 +222,10 @@ export default function OpsConsole() {
               cast: [0, 1, 2, 3].map((n) => speciesFor(`${seed}#${n}`)),
             });
           }
+
+          if (data.rowCount >= 20) {
+            setCelebrate({ id: Date.now(), species: speciesFor(seed) });
+          }
         }
       } catch (err) {
         setError(err.message);
@@ -232,6 +248,14 @@ export default function OpsConsole() {
     const timer = setTimeout(() => setParade(null), 4600);
     return () => clearTimeout(timer);
   }, [parade]);
+
+  // The ball lands, shakes, bursts and the creature drifts off: ~2.6s of
+  // sequence, plus a beat so the last frame is not cut.
+  useEffect(() => {
+    if (!celebrate) return undefined;
+    const timer = setTimeout(() => setCelebrate(null), 4300);
+    return () => clearTimeout(timer);
+  }, [celebrate]);
 
   // Open on the table's contents; look first, narrow second.
   useEffect(() => {
@@ -361,6 +385,9 @@ export default function OpsConsole() {
         return;
       }
       setNotice(plan.summary);
+      // The change is already reported in plain words above; this is the
+      // flourish over the top of it and carries nothing of its own.
+      setCelebrate({ id: Date.now(), species: speciesFor(plan.summary) });
       await load();
     } catch (err) {
       setError(err.message);
@@ -487,6 +514,15 @@ export default function OpsConsole() {
           )}
         </button>
       </div>
+
+      {/*
+        Keyed so a second catch replays from the top rather than inheriting a
+        half-finished animation. Not gated on `poke`: the stylesheet hides it
+        outright with the skin off, which keeps the decision in one place.
+      */}
+      {celebrate ? (
+        <PokeCelebrate key={celebrate.id} species={celebrate.species} />
+      ) : null}
 
       {gotcha ? (
         <div className="poke-gotcha pk-catch" key={gotcha.id} role="status">

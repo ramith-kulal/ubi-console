@@ -4,6 +4,7 @@ import './poke-theme.css';
 import './poke-sprites.css';
 import { getSession } from '@/lib/session-server';
 import Shell from './components/Shell';
+import PokeWild from './components/PokeWild';
 
 export const metadata = {
   title: 'UBI Ops',
@@ -49,6 +50,11 @@ export default async function RootLayout({ children }) {
         <div id="app-root">
           {session ? <Shell username={session.username}>{children}</Shell> : children}
         </div>
+
+        {/* The creatures crossing the window. Fixed, inert and above the
+            panels, so it is the one layer that must never take a click — see
+            the header in PokeWild.js. */}
+        <PokeWild />
       </body>
     </html>
   );
