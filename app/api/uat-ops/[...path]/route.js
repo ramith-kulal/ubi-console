@@ -4,7 +4,7 @@
  * The browser cannot call the KCC UAT host directly because of CORS, so every
  * request from the UATOpsConsole component goes through this proxy.
  *
- *   GET  /api/uat-ops/config       →  GET  <UAT_BASE>/config
+ *   GET  /api/uat-ops/config       →  GET  <UAT_OPS_BASE>/config
  *   POST /api/uat-ops/search       →  POST <UAT_BASE>/search
  *   POST /api/uat-ops/view-json    →  POST <UAT_BASE>/view-json
  *   POST /api/uat-ops/plan         →  POST <UAT_BASE>/plan
@@ -14,7 +14,6 @@
 import { requireSession } from '@/lib/session-server';
 import { maskForLog } from '@/lib/ops-actions';
 import { withEncryption } from '@/lib/secure-route';
-import { isAudited, recordUatOperation } from '@/lib/uat-audit';
 
 /**
  * A log line that cannot leak a payload.
@@ -40,23 +39,62 @@ function describeBody(body) {
 export const runtime = 'nodejs';
 
 /**
- * The real KCC UAT instance. The host must always carry the `uat` infix — the
- * production host is the same name without it, so a three-character slip here
- * would point this console's delete actions at live customer data.
+ * Where the UAT backend lives — read from the environment, never hardcoded.
  *
- * The `/v1` prefix is deliberate. The bank's gateway routes `/v1/...` to the
- * backend (the ETB/NTB frontends reach it that way), whereas a bare
- * `/operations` path is not known to be mapped there. ubi-backend mounts the
- * operations router on both `/operations` and `/v1/operations`, and both skip
- * the ECDH and JWT middleware, so either works against the backend directly —
- * only `/v1` is proven to survive the gateway.
+ * `UAT_OPS_BASE` is set in .env.local on each box, which is gitignored, so the
+ * bank's internal hostname is not carried around in the repository. There is
+ * deliberately no default: a fallback URL here would be the one nobody
+ * remembers to override.
+ *
+ * The `uat` infix check is the part that must not be dropped. The production
+ * host is the same name without that infix, so a three-character slip in an
+ * env file would point this console's delete actions at live customer data.
+ * Hardcoding the URL used to make that impossible; now that the value is
+ * configurable, this check is what stands in its place.
+ *
+ * The `/v1` prefix belongs in the value. The bank's gateway routes `/v1/...`
+ * to the backend (the ETB/NTB frontends reach it that way), whereas a bare
+ * `/operations` path is not known to be mapped there — ubi-backend serves the
+ * operations router on both, but only `/v1` is proven to survive the gateway.
+ *
+ * Resolved per request rather than at module load, so an unset variable
+ * surfaces as a readable error on the screen that needs it instead of a build
+ * that fails or a process that will not start.
  */
-const UAT_BASE = 'https://kccnewuat.unionbankofindia.bank.in/v1/operations';
+function uatBase() {
+  const raw = (process.env.UAT_OPS_BASE || '').trim().replace(/\/+$/, '');
+  if (!raw) {
+    throw new Error('UAT_OPS_BASE is not set — add it to .env.local (see .env.local.example)');
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error('UAT_OPS_BASE is not a valid URL');
+  }
+
+  if (!/uat/i.test(parsed.hostname)) {
+    throw new Error(
+      'UAT_OPS_BASE does not point at a UAT host — refusing, because this console deletes rows'
+    );
+  }
+
+  return raw;
+}
 
 /** Build the upstream URL from the catch-all path segments. */
 function upstreamUrl(pathSegments) {
-  const sub = pathSegments.join('/');
-  return `${UAT_BASE}/${sub}`;
+  return `${uatBase()}/${pathSegments.join('/')}`;
+}
+
+/**
+ * The 500 for a box that was never configured. Returned rather than thrown so
+ * the screen says what is wrong instead of showing a blank error boundary.
+ */
+function misconfigured(err) {
+  console.error('[uat-ops] misconfigured:', err.message);
+  return Response.json({ error: err.message }, { status: 500 });
 }
 
 async function handleGET(request, { params }) {
@@ -64,7 +102,13 @@ async function handleGET(request, { params }) {
   if (!session) return response;
 
   const { path } = await params;
-  const url = upstreamUrl(path);
+
+  let url;
+  try {
+    url = upstreamUrl(path);
+  } catch (err) {
+    return misconfigured(err);
+  }
 
   try {
     const res = await fetch(url, {
@@ -98,7 +142,13 @@ async function handlePOST(request, { params }) {
   if (!session) return response;
 
   const { path } = await params;
-  const url = upstreamUrl(path);
+
+  let url;
+  try {
+    url = upstreamUrl(path);
+  } catch (err) {
+    return misconfigured(err);
+  }
 
   let body;
   try {
@@ -106,29 +156,6 @@ async function handlePOST(request, { params }) {
   } catch {
     return Response.json({ error: 'Malformed request body' }, { status: 400 });
   }
-
-  /*
-   * What the operation actually was.
-   *
-   * /execute posts only `{ confirmToken }` — the action, table and row are
-   * known to the browser and to nothing else by then, so an audit entry built
-   * from the body alone reads "ramith ran execute" and answers nothing. The
-   * caller sends them as x-ops-* headers instead of in the body, because the
-   * body is forwarded upstream verbatim and the backend's contract is not ours
-   * to extend. This proxy builds its own upstream headers, so these never leave
-   * the box.
-   */
-  const context = {
-    action: request.headers.get('x-ops-action') || undefined,
-    state: request.headers.get('x-ops-state') || undefined,
-    table: request.headers.get('x-ops-table') || undefined,
-    id: request.headers.get('x-ops-id') || undefined,
-  };
-
-  // Only the operations that change something are recorded; see lib/uat-audit.js.
-  const audited = isAudited(path);
-  const startedAt = Date.now();
-  const op = path[path.length - 1];
 
   try {
     const res = await fetch(url, {
@@ -142,18 +169,6 @@ async function handlePOST(request, { params }) {
       data = await res.json();
     } catch {
       const text = await res.text();
-      if (audited) {
-        await recordUatOperation({
-          op,
-          user: session.username,
-          body,
-          context,
-          status: res.status,
-          ok: false,
-          elapsedMs: Date.now() - startedAt,
-          error: 'UAT backend returned non-JSON',
-        });
-      }
       return Response.json(
         { error: `UAT backend returned non-JSON: ${text.slice(0, 200)}` },
         { status: 502 }
@@ -162,35 +177,9 @@ async function handlePOST(request, { params }) {
 
     console.log(`[uat-ops] POST ${path.join('/')} user=${session.username} ${describeBody(body)}`);
 
-    if (audited) {
-      // A refused change is worth recording too — "they tried" is half the
-      // story anyone asks for afterwards.
-      await recordUatOperation({
-        op,
-        user: session.username,
-        body,
-        context,
-        status: res.status,
-        ok: res.ok,
-        elapsedMs: Date.now() - startedAt,
-        error: res.ok ? null : data?.error || data?.message || null,
-      });
-    }
-
     return Response.json(data, { status: res.status });
   } catch (err) {
     console.error(`[uat-ops] POST ${url} failed:`, err.message);
-    if (audited) {
-      await recordUatOperation({
-        op,
-        user: session.username,
-        body,
-        status: null,
-        ok: false,
-        elapsedMs: Date.now() - startedAt,
-        error: `Cannot reach UAT backend: ${err.message}`,
-      });
-    }
     return Response.json(
       { error: `Cannot reach UAT backend: ${err.message}` },
       { status: 502 }

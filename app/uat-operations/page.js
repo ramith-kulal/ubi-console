@@ -3,8 +3,8 @@ import UATOpsConsole from '../components/UATOpsConsole';
 export const dynamic = 'force-dynamic';
 
 /**
- * UAT Operations — the same everyday tasks, but pointed at the KCC UAT backend
- * at https://kccnewuat.unionbankofindia.bank.in/v1/operations/*.
+ * UAT Operations — the same everyday tasks, but pointed at the remote UAT
+ * backend instead of the local database.
  *
  * Test locally first, then deploy to UAT.
  */

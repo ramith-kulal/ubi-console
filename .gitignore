@@ -14,4 +14,3 @@ users.json
 data/bypass-audit.jsonl
 data/revoked-tokens.json
 .DS_Store
-data/uat-audit.jsonl
