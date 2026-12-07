@@ -39,8 +39,64 @@ import { ACCESS_COOKIE, verifySessionToken } from './lib/auth.js';
  */
 const PUBLIC_PATHS = new Set(['/login', '/api/login', '/api/auth/refresh', '/api/logout']);
 
+/* ------------------------------------------------------------- host gate */
+
+/**
+ * The names this console will answer to.
+ *
+ * WHY THIS EXISTS
+ *
+ * Binding 127.0.0.1 is the real control, and a reverse proxy in front is the
+ * real front door. Neither helps if the process is ever started on 0.0.0.0 by
+ * hand — which has happened — because then http://<public-ip>:4300/ reaches
+ * Next directly and never passes through Apache at all. No amount of vhost
+ * configuration can refuse a request that never arrives at the vhost.
+ *
+ * This is the backstop that lives with the app, so it travels with it: a
+ * request whose Host is not a name we expect is refused here, whatever the
+ * process happened to bind to.
+ *
+ * DEFAULT-DENY, AND WHAT THAT COSTS YOU
+ *
+ * The default allowlist is loopback only, because that is the documented way
+ * in (`ssh -L 4300:localhost:4300`, then http://localhost:4300). The moment
+ * this app is served under a real name, that name MUST be added:
+ *
+ *   OPS_ALLOWED_HOSTS=mockops.whatsloan.com
+ *
+ * Without it the proxied site answers 404 for everything, because
+ * `ProxyPreserveHost On` forwards the browser's Host and the browser's Host is
+ * the domain. Comma-separated for more than one.
+ *
+ * The port is stripped before comparing: :4300 through a tunnel and :443
+ * through a proxy are the same name, and making someone configure both is a
+ * way to be locked out at 2am for no benefit.
+ */
+function allowedHosts() {
+  const configured = (process.env.OPS_ALLOWED_HOSTS || '')
+    .split(',')
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
+
+  return new Set(['localhost', '127.0.0.1', '[::1]', ...configured]);
+}
+
+function hostAllowed(request) {
+  const header = request.headers.get('host');
+  // No Host at all is HTTP/1.0 or a bare socket probe. Neither is a browser.
+  if (!header) return false;
+  return allowedHosts().has(header.toLowerCase().replace(/:\d+$/, ''));
+}
+
 export async function middleware(request) {
   const { pathname } = request.nextUrl;
+
+  if (!hostAllowed(request)) {
+    return new NextResponse('Not found', {
+      status: 404,
+      headers: { 'content-type': 'text/plain' },
+    });
+  }
 
   if (PUBLIC_PATHS.has(pathname)) {
     return NextResponse.next();
