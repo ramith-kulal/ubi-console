@@ -81,17 +81,54 @@ function allowedHosts() {
   return new Set(['localhost', '127.0.0.1', '[::1]', ...configured]);
 }
 
-function hostAllowed(request) {
-  const header = request.headers.get('host');
+/**
+ * The host the BROWSER used, as opposed to the one this process is bound to.
+ *
+ * `X-Forwarded-Host` is preferred because Apache sets it with
+ * `RequestHeader set`, which overwrites whatever the client sent. On a direct
+ * hit there is no proxy and no such header, so the Host header is used.
+ *
+ * A forged `X-Forwarded-Host` cannot turn this into an open redirect: this is
+ * the same value the allowlist below is checked against, so anything not on
+ * the list is a 404 long before it can reach the Location header. That
+ * coupling is the point — split the two and the gate guards one host while
+ * the redirect trusts another.
+ *
+ * A comma-separated value means it passed through more than one proxy; the
+ * first entry is the original client's.
+ */
+function effectiveHost(request) {
+  const header =
+    request.headers.get('x-forwarded-host') || request.headers.get('host') || '';
+  return header.split(',')[0].trim().toLowerCase();
+}
+
+/**
+ * The scheme the BROWSER used. Apache terminates TLS and forwards over plain
+ * HTTP to the loopback port, so without this every redirect would downgrade a
+ * user from https to http.
+ */
+function effectiveProto(request) {
+  const forwarded = (request.headers.get('x-forwarded-proto') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+
+  if (forwarded === 'https' || forwarded === 'http') return forwarded;
+  return request.nextUrl.protocol.replace(':', '') || 'http';
+}
+
+function hostAllowed(host) {
   // No Host at all is HTTP/1.0 or a bare socket probe. Neither is a browser.
-  if (!header) return false;
-  return allowedHosts().has(header.toLowerCase().replace(/:\d+$/, ''));
+  if (!host) return false;
+  return allowedHosts().has(host.replace(/:\d+$/, ''));
 }
 
 export async function middleware(request) {
   const { pathname } = request.nextUrl;
+  const host = effectiveHost(request);
 
-  if (!hostAllowed(request)) {
+  if (!hostAllowed(host)) {
     return new NextResponse('Not found', {
       status: 404,
       headers: { 'content-type': 'text/plain' },
@@ -118,8 +155,29 @@ export async function middleware(request) {
     );
   }
 
-  const loginUrl = new URL('/login', request.url);
+  /*
+   * Built against the origin the BROWSER used, not the one this process is
+   * bound to.
+   *
+   * `new URL('/login', request.url)` was the bug behind the proxy. Apache
+   * terminates TLS and forwards over plain HTTP to the loopback port, so
+   * `request.url` here is http://localhost:4300/... and every unauthenticated
+   * hit on https://mockops.whatsloan.com/ answered
+   * `Location: http://localhost:4300/login` — a host that exists only on the
+   * server. /login itself was fine, because it is public and never reaches
+   * this line, which is why only the bare domain appeared broken.
+   *
+   * A relative Location would be the tidy fix and Next rejects it: middleware
+   * responses are re-parsed with `new URL(location)` internally, so anything
+   * but an absolute url is a 500.
+   *
+   * `host` has already passed the allowlist above, so this origin can only
+   * ever be a name we configured — there is no open redirect in here.
+   */
+  const loginUrl = new URL(`${effectiveProto(request)}://${host}`);
+  loginUrl.pathname = '/login';
   if (pathname !== '/') loginUrl.searchParams.set('next', pathname);
+
   const redirect = NextResponse.redirect(loginUrl);
 
   // Clear the stale access cookie so the browser stops resending it. The
