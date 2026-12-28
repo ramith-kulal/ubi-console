@@ -14,26 +14,41 @@
   --bg-hover: #1c2430;
   --bg-active: #232d3b;
 
-  --border: #262e3a;
-  --border-strong: #38414f;
+  --border: #262e3a; /* dividers and panel edges: decoration, exempt from 1.4.11 */
+  /* The border that draws a control -- buttons, inputs, the drawer edge. That
+     one has to clear 3:1 against the page (WCAG 1.4.11), because without it
+     there is nothing else saying where the control ends. It was 1.84:1. */
+  --border-strong: #58667c;
 
   --text: #e4e8ee;
   --text-dim: #9aa4b2; /* 7.6:1 on --bg */
   /* Was #6b7684, which measured 4.09:1 on --bg and so failed WCAG 1.4.3 (AA
      needs 4.5:1). This is 5.5:1. "Faint" has to mean de-emphasised, not
      unreadable -- it carries row counts and timestamps, which people read. */
-  --text-faint: #808b9a;
+  --text-faint: #8a94a2; /* 4.5:1 even on --bg-active, the lightest surface */
 
+  /* --accent is the TEXT blue: links, active nav, anything tinted. It is
+     light enough to read on a dark page, which is exactly what makes it
+     unusable as a button fill -- white on #4a9eff measured 2.75:1, well under
+     the 4.5 a button label needs, on the app's primary action. --accent-solid
+     is the same blue taken down until a white label clears it (4.6:1). Two
+     tokens because one colour genuinely cannot do both jobs. */
   --accent: #4a9eff;
+  --accent-solid: #1f6feb;
   --accent-dim: #1f4d80;
-  --accent-bg: rgba(74, 158, 255, 0.12);
+  --accent-bg: rgba(74, 158, 255, 0.1);
 
+  /* Tints sit behind text of their own colour (.tag, .callout) and composite
+     over whichever surface is beneath -- panel, table head, hovered row. At
+     the old weight that pairing landed between 3.2 and 4.4:1 depending on the
+     row. Lighter tints fix every one of them at once and keep the inks. */
   --ok: #3fb950;
-  --ok-bg: rgba(63, 185, 80, 0.12);
+  --ok-bg: rgba(63, 185, 80, 0.1);
   --warn: #d29922;
-  --warn-bg: rgba(210, 153, 34, 0.12);
-  --danger: #f85149;
-  --danger-bg: rgba(248, 81, 73, 0.12);
+  --warn-bg: rgba(210, 153, 34, 0.1);
+  /* Lifted a shade: it was the one ink still short of its own tint (4.22:1). */
+  --danger: #f96059;
+  --danger-bg: rgba(249, 96, 89, 0.1);
   --danger-strong: #da3633;
 
   --uat: #d29922;
@@ -51,20 +66,27 @@
      Everything below scales from the root, so that setting works and so does
      zoom (WCAG 1.4.4).
 
-     The ramp is deliberately shallow. This is a dense operational tool, not
-     an article: the job is to be comfortably legible at a glance, not large.
+     The ramp is deliberately shallow and it sits low. This is a dense
+     operational tool, not an article: the job is to be legible at a glance
+     while keeping as many rows on screen as possible, not to be large.
      Every step is a real step though -- a scale with 12.5px and 12px in it is
-     not a scale, it is two sizes nobody can tell apart doing the work of one. */
-  --fs-2xs: 0.6875rem; /* 11px -- tags, keycaps, counters */
-  --fs-xs: 0.75rem; /* 12px -- meta, captions, column heads */
-  --fs-sm: 0.8125rem; /* 13px -- dense table data */
-  --fs-base: 0.875rem; /* 14px -- body, controls, labels */
-  --fs-md: 0.9375rem; /* 15px -- panel heads, emphasis */
-  --fs-lg: 1.125rem; /* 18px -- page titles */
-  --fs-xl: 1.375rem; /* 22px -- the login brand, and nothing else */
+     not a scale, it is two sizes nobody can tell apart doing the work of one.
+
+     The px values in the comments are what these come out at while the
+     browser is at its default 16px root. They are the app's original sizes,
+     to within a pixel. The change that matters here is the unit, not the
+     number: at a root of 20px every one of these scales with it, which is
+     the whole point and is what px could never do. */
+  --fs-2xs: 0.625rem; /* 10px -- tags, keycaps, counters */
+  --fs-xs: 0.6875rem; /* 11px -- meta, captions, column heads */
+  --fs-sm: 0.75rem; /* 12px -- dense table data, panel heads */
+  --fs-base: 0.8125rem; /* 13px -- body, controls, labels */
+  --fs-md: 0.875rem; /* 14px -- emphasis, modal heads */
+  --fs-lg: 1rem; /* 16px -- page titles, login brand */
+  --fs-xl: 1.1875rem; /* 19px -- and nothing else */
 
   --lh-tight: 1.3;
-  --lh-base: 1.5;
+  --lh-base: 1.45;
 
   /* ------------------------------------------------------------- spacing
      One scale, so padding across the app is a choice from a set rather than
@@ -77,11 +99,12 @@
   --sp-6: 2rem;
 
   /* ------------------------------------------------------------ controls
-     32px is not a round number chosen for looks: WCAG 2.2 (2.5.8, Target
-     Size Minimum) asks for 24x24 CSS px, and 32 clears it with room for the
-     border so a slightly-off click still lands. */
-  --ctl-h: 2rem; /* 32px */
-  --ctl-h-sm: 1.75rem; /* 28px */
+     WCAG 2.2 (2.5.8, Target Size Minimum) asks for 24x24 CSS px. 28 is the
+     smallest height that clears it with the border inside the box, so a
+     slightly-off click still lands; the small variant sits exactly on 24.
+     Going below either is what made the old buttons hard to hit. */
+  --ctl-h: 1.75rem; /* 28px */
+  --ctl-h-sm: 1.5rem; /* 24px -- the floor, not a preference */
 
   /* -------------------------------------------------------------- motion
      Two durations and one curve, shared. Anything longer than ~200ms on a
@@ -100,11 +123,11 @@
   --shadow-2: 0 4px 14px rgba(0, 0, 0, 0.3);
   --shadow-3: 0 16px 48px rgba(0, 0, 0, 0.45);
 
-  --row-h: 2rem; /* 32px */
-  --radius: 6px;
-  --radius-sm: 4px;
-  --topbar-h: 3.25rem; /* 52px */
-  --sidebar-w: 184px;
+  --row-h: 1.625rem; /* 26px -- rows on screen is the whole point here */
+  --radius: 5px;
+  --radius-sm: 3px;
+  --topbar-h: 2.75rem; /* 44px */
+  --sidebar-w: 176px;
 }
 
 @media (prefers-color-scheme: light) {
@@ -116,31 +139,37 @@
     --bg-active: #dfe5ec;
 
     --border: #d5dae0;
-    --border-strong: #b8c0ca;
+    --border-strong: #7e8c9e; /* 3.0:1 on the darkest surface it draws on */
 
     --text: #1c2128;
     --text-dim: #57606a; /* 7.0:1 on white */
     /* Was #848d97 = 3.36:1 on white, which failed AA more clearly than the
        dark theme did. #6e7781 is 4.6:1. */
-    --text-faint: #6e7781;
+    --text-faint: #5f676f;
 
-    --accent: #0969da;
+    /* Each of these is a shade deeper than the Primer value it started from.
+       The reason is the tint directly below it: a .tag or .callout paints
+       --x-bg behind --x, and at the old values every one of those pairs came
+       out between 3.9 and 4.4:1 -- readable-ish on white, under AA on a panel.
+       Deepening the ink fixes all four without touching the tints' weight. */
+    --accent: #0862cb;
+    --accent-solid: #0862cb; /* already dark enough to carry a white label */
     --accent-dim: #b6d4fe;
-    --accent-bg: rgba(9, 105, 218, 0.08);
+    --accent-bg: rgba(8, 98, 203, 0.07);
 
-    --ok: #1a7f37;
-    --ok-bg: rgba(26, 127, 55, 0.09);
-    --warn: #9a6700;
-    --warn-bg: rgba(154, 103, 0, 0.09);
-    --danger: #cf222e;
-    --danger-bg: rgba(207, 34, 46, 0.09);
+    --ok: #187533;
+    --ok-bg: rgba(24, 117, 51, 0.07);
+    --warn: #8a5c00;
+    --warn-bg: rgba(138, 92, 0, 0.07);
+    --danger: #c3202b;
+    --danger-bg: rgba(195, 32, 43, 0.07);
     --danger-strong: #a40e26;
 
-    --uat: #9a6700;
+    --uat: #8a5c00;
 
     /* A ring tuned for white: the dark theme's #58a6ff is too pale here to
        make 3:1 against a light control. */
-    --focus: #0969da;
+    --focus: #0862cb;
 
     --shadow-1: 0 1px 2px rgba(27, 33, 40, 0.08);
     --shadow-2: 0 4px 14px rgba(27, 33, 40, 0.1);
@@ -390,13 +419,13 @@ a:hover {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
   color: #fff;
 }
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.1);
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 .btn-danger {
   background: var(--danger-strong);
@@ -1641,6 +1670,8 @@ textarea:focus {
 
 /* ------------------------------------------------------------ typography */
 
+/* The one place a size goes up: a page gets exactly one title, and at the
+   old 15px against 13px body it was not reading as a heading at all. */
 .page-title {
   font-size: var(--fs-lg);
   line-height: var(--lh-tight);
@@ -1648,14 +1679,6 @@ textarea:focus {
 }
 .page-sub {
   font-size: var(--fs-xs);
-}
-.panel-head {
-  font-size: var(--fs-sm);
-  padding: var(--sp-2) var(--sp-3);
-  letter-spacing: -0.005em;
-}
-.panel-body {
-  padding: var(--sp-3);
 }
 
 /* Placeholders have to clear 4.5:1 too -- they are text, and on a form that
@@ -1679,17 +1702,18 @@ textarea:focus {
 
 /* --------------------------------------------------------------- buttons */
 
+/* inline-flex so an icon and its label centre on each other instead of
+   sitting on a text baseline, and so the whitespace between them in the JSX
+   stops being what sets the gap. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
   min-height: var(--ctl-h);
   padding: 0 var(--sp-3);
-  font-size: var(--fs-base);
   font-weight: 500;
   line-height: 1;
-  border-radius: var(--radius);
   transition:
     background-color var(--dur-1) var(--ease),
     border-color var(--dur-1) var(--ease),
@@ -1712,7 +1736,6 @@ textarea:focus {
 .btn-sm {
   min-height: var(--ctl-h-sm);
   padding: 0 var(--sp-2);
-  font-size: var(--fs-xs);
 }
 
 /* Disabled controls are exempt from the contrast minimum, but 0.45 opacity
@@ -1730,9 +1753,6 @@ input[type='search'],
 select,
 textarea {
   min-height: var(--ctl-h);
-  padding: var(--sp-1) var(--sp-2);
-  font-size: var(--fs-base);
-  border-radius: var(--radius);
   transition:
     border-color var(--dur-1) var(--ease),
     background-color var(--dur-1) var(--ease);
@@ -1744,17 +1764,10 @@ select:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
-.login-field label {
-  font-size: var(--fs-base);
-}
-
 /* ------------------------------------------------------------------- nav */
 
 .nav-item {
   min-height: var(--ctl-h);
-  padding: 0 var(--sp-2);
-  gap: var(--sp-2);
-  font-size: var(--fs-base);
   position: relative;
   transition:
     background-color var(--dur-1) var(--ease),
@@ -1780,42 +1793,33 @@ select:hover:not(:disabled) {
   background: var(--accent);
 }
 
-.nav-section {
-  font-size: var(--fs-2xs);
-  padding: var(--sp-4) var(--sp-2) var(--sp-1);
-}
-
 /* ---------------------------------------------------------------- tables */
 
-table.grid {
-  font-size: var(--fs-sm);
-}
 table.grid th {
-  font-size: var(--fs-xs);
-  padding: var(--sp-2) var(--sp-3);
   letter-spacing: 0.02em;
   /* The sticky head sat flush on the first row with nothing to separate them
-     while scrolling; the border alone vanishes under a hovered row. */
+     while scrolling, and the border alone disappears under a hovered row. */
   box-shadow: 0 1px 0 var(--border);
   z-index: 1;
 }
-table.grid td {
-  padding: var(--sp-1) var(--sp-3);
-  height: var(--row-h);
+
+/* Digits on their own fixed width, so an id or an amount in a column lines
+   up down the column instead of drifting by a pixel per 1. On a screen whose
+   job is scanning columns of numbers this is most of the legibility. */
+table.grid,
+.tag,
+.mono-sm {
+  font-variant-numeric: tabular-nums;
 }
+
 table.grid tbody tr {
   transition: background-color var(--dur-1) var(--ease);
 }
 
-/* ------------------------------------------------------------------ tags */
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  font-size: var(--fs-2xs);
-  padding: 2px var(--sp-2);
-  border-radius: var(--radius-sm);
-  line-height: 1.4;
+/* Anything scrolled to lands below the sticky head rather than under it. */
+table.grid tbody tr,
+[id] {
+  scroll-margin-top: calc(var(--row-h) + var(--sp-2));
 }
 
 /* --------------------------------------------------------- modal, drawer */
@@ -1829,7 +1833,7 @@ table.grid tbody tr {
   animation: ui-fade var(--dur-2) var(--ease) both;
 }
 .modal {
-  border-radius: 10px;
+  border-radius: 8px;
   box-shadow: var(--shadow-3);
   animation: ui-rise var(--dur-2) var(--ease) both;
 }

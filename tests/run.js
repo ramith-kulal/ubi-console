@@ -15,6 +15,7 @@ await import('./query-guard.test.js');
 await import('./ops-actions.test.js');
 await import('./bypass.test.js');
 await import('./deploy.integration.test.js');
+await import('./contrast.test.js');
 
 const ok = await run();
 if (!ok) process.exitCode = 1;

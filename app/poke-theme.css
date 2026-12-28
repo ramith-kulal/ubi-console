@@ -137,25 +137,26 @@ html[data-poke='on'] {
   --bg-active: #1f4460;
 
   --border: #1d3a50;
-  --border-strong: #2f5a78;
+  --border-strong: #396e92;
 
   --text: #e9f4fd;
   --text-dim: #96b4cc;
-  --text-faint: #6c8ba5;
+  --text-faint: #809bb1;
 
   /* Team Mystic blue. The accent was already a blue, so nothing that used it
      has to be re-learned. */
-  --accent: #49a7ff;
+  --accent: #51abff;
+  --accent-solid: #1a79ca;
   --accent-dim: #1a5188;
-  --accent-bg: rgba(73, 167, 255, 0.14);
+  --accent-bg: rgba(81, 171, 255, 0.1);
 
   --ok: #35d6a0;
-  --ok-bg: rgba(53, 214, 160, 0.14);
+  --ok-bg: rgba(53, 214, 160, 0.1);
   --warn: #ffcb05;
-  --warn-bg: rgba(255, 203, 5, 0.14);
-  --danger: #ff6b63;
-  --danger-bg: rgba(255, 107, 99, 0.14);
-  --danger-strong: #e4453d;
+  --warn-bg: rgba(255, 203, 5, 0.1);
+  --danger: #ff7971;
+  --danger-bg: rgba(255, 121, 113, 0.1);
+  --danger-strong: #e13028;
 
   --uat: #ffcb05;
 
@@ -171,25 +172,26 @@ html[data-poke='on'] {
     --bg-active: #cbe1f6;
 
     --border: #c5dbee;
-    --border-strong: #9fc2dd;
+    --border-strong: #5190c1;
 
     --text: #0f2638;
     --text-dim: #486a85;
-    --text-faint: #7893a9;
+    --text-faint: #526c81;
 
-    --accent: #1668d6;
+    --accent: #1460c6;
+    --accent-solid: #1460c6;
     --accent-dim: #b3d4f7;
-    --accent-bg: rgba(22, 104, 214, 0.09);
+    --accent-bg: rgba(20, 96, 198, 0.07);
 
-    --ok: #0f8f66;
-    --ok-bg: rgba(15, 143, 102, 0.1);
-    --warn: #9a6f00;
-    --warn-bg: rgba(255, 203, 5, 0.22);
-    --danger: #d33a32;
-    --danger-bg: rgba(211, 58, 50, 0.1);
+    --ok: #0c7151;
+    --ok-bg: rgba(12, 113, 81, 0.07);
+    --warn: #825d00;
+    --warn-bg: rgba(130, 93, 0, 0.07);
+    --danger: #b82f27;
+    --danger-bg: rgba(184, 47, 39, 0.07);
     --danger-strong: #b32a22;
 
-    --uat: #9a6f00;
+    --uat: #825d00;
   }
 }
 
@@ -442,10 +444,15 @@ html[data-poke='on'] {
 
 /* ---------------------------------------------------------------- buttons */
 
+/* The skin paints its own gradient over .btn-primary, so the base fix does
+   not reach it. Mystic blue into mint is a bright ramp and a white label came
+   out at 2.20:1 across it. Dark ink on the same gradient is 6.85:1 -- and on
+   a Pokemon-flavoured button, bright fill with dark ink is the look anyway. */
 [data-poke='on'] .btn-primary,
 [data-poke='on'] .btn-primary:hover:not(:disabled) {
   position: relative;
   overflow: hidden;
+  color: #0b1b2a;
   background: linear-gradient(
     135deg,
     var(--accent),
@@ -476,6 +483,15 @@ html[data-poke='on'] {
 
 [data-poke='on'] .btn-primary:hover:not(:disabled)::after {
   left: 120%;
+}
+
+@media (prefers-color-scheme: light) {
+  /* The light skin's gradient is deep enough that white is the readable
+     label (4.8:1) and the dark ink is not (3.3:1) -- so it stays white. */
+  [data-poke='on'] .btn-primary,
+  [data-poke='on'] .btn-primary:hover:not(:disabled) {
+    color: #fff;
+  }
 }
 
 [data-poke='on'] .btn-danger {
