@@ -16,6 +16,8 @@ await import('./ops-actions.test.js');
 await import('./bypass.test.js');
 await import('./deploy.integration.test.js');
 await import('./contrast.test.js');
+await import('./result-export.test.js');
+await import('./query-history.test.js');
 
 const ok = await run();
 if (!ok) process.exitCode = 1;

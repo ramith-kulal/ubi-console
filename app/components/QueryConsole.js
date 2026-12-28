@@ -18,6 +18,16 @@ import secureFetch from './secureFetch';
 import dynamic from 'next/dynamic';
 import { sql as sqlLang } from '@codemirror/lang-sql';
 import { statementBadge } from '@/lib/query-guard';
+import {
+  HISTORY_KEY,
+  deserialize as parseHistory,
+  makeEntry,
+  oneLine,
+  pushEntry,
+  relativeTime,
+  removeEntry,
+  serialize as dumpHistory,
+} from '@/lib/query-history';
 import ResultsGrid from './ResultsGrid';
 import TableBrowser from './TableBrowser';
 import RowEditorDrawer from './RowEditorDrawer';
@@ -49,7 +59,58 @@ export default function QueryConsole() {
   const [savingOpen, setSavingOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState(null);
 
+  const [history, setHistory] = useState([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+
   const editorRef = useRef(null);
+
+  /* --------------------------------------------------------------- history */
+
+  /*
+   * Restored on mount, not rendered from storage during it: sessionStorage
+   * does not exist on the server, and reading it in the first render would
+   * make the markup disagree with the HTML that was sent.
+   */
+  useEffect(() => {
+    try {
+      setHistory(parseHistory(sessionStorage.getItem(HISTORY_KEY)));
+    } catch {
+      /* storage disabled — the feature is simply absent, nothing breaks */
+    }
+  }, []);
+
+  const record = useCallback((fields) => {
+    setHistory((current) => {
+      const next = pushEntry(current, makeEntry(fields));
+      try {
+        sessionStorage.setItem(HISTORY_KEY, dumpHistory(next));
+      } catch {
+        /* quota or private mode — keep it in memory for this screen at least */
+      }
+      return next;
+    });
+  }, []);
+
+  const forgetEntry = useCallback((id) => {
+    setHistory((current) => {
+      const next = removeEntry(current, id);
+      try {
+        sessionStorage.setItem(HISTORY_KEY, dumpHistory(next));
+      } catch {
+        /* same as above */
+      }
+      return next;
+    });
+  }, []);
+
+  const clearHistory = useCallback(() => {
+    setHistory([]);
+    try {
+      sessionStorage.removeItem(HISTORY_KEY);
+    } catch {
+      /* nothing to clear */
+    }
+  }, []);
 
   /* ---------------------------------------------------------- table tree */
   const loadTree = useCallback(async () => {
@@ -107,11 +168,29 @@ export default function QueryConsole() {
 
       if (!res.ok) {
         setError({ message: data.error || `Failed (HTTP ${res.status})`, code: data.code });
+        // A statement that failed is the one you most want back in the editor,
+        // so failures are recorded exactly like successes.
+        record({
+          sql: sqlToRun,
+          type: badge.label,
+          risk: badge.risk,
+          ok: false,
+          error: data.error || `HTTP ${res.status}`,
+        });
         return;
       }
       setResult(data);
+      record({
+        sql: sqlToRun,
+        type: data.type || badge.label,
+        risk: badge.risk,
+        rowCount: Array.isArray(data.rows) ? data.rows.length : null,
+        elapsedMs: data.elapsedMs,
+        ok: true,
+      });
     } catch (err) {
       setError({ message: err.message });
+      record({ sql: sqlToRun, type: badge.label, risk: badge.risk, ok: false, error: err.message });
     } finally {
       setRunning(false);
     }
@@ -336,12 +415,84 @@ export default function QueryConsole() {
 
             <button
               type="button"
+              className={`btn btn-ghost btn-sm${historyOpen ? ' is-on' : ''}`}
+              onClick={() => setHistoryOpen((v) => !v)}
+              aria-expanded={historyOpen}
+              title="Statements run in this session"
+            >
+              ⟲ History{history.length ? ` (${history.length})` : ''}
+            </button>
+
+            <button
+              type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => setSavingOpen((v) => !v)}
             >
               Save…
             </button>
           </div>
+
+          {historyOpen ? (
+            <div className="history">
+              {history.length === 0 ? (
+                <div className="empty">
+                  nothing run yet this session — history is kept until the tab closes
+                </div>
+              ) : (
+                <>
+                  <ul className="history-list">
+                    {history.map((entry) => (
+                      <li key={entry.id} className={`history-row${entry.ok ? '' : ' failed'}`}>
+                        <button
+                          type="button"
+                          className="history-sql mono-sm"
+                          /* Loads into the editor and never runs. A DELETE
+                             pulled back from history still has to go through
+                             preview and confirmation, same as a fresh one. */
+                          onClick={() => {
+                            setSqlText(entry.sql);
+                            setHistoryOpen(false);
+                          }}
+                          title={entry.sql}
+                        >
+                          {oneLine(entry.sql)}
+                        </button>
+                        <span className="history-meta mono-sm faint">
+                          {entry.ok ? (
+                            <>
+                              {entry.rowCount !== null ? `${entry.rowCount} rows` : entry.type || 'ok'}
+                              {entry.elapsedMs !== null ? ` · ${entry.elapsedMs} ms` : ''}
+                            </>
+                          ) : (
+                            <span className="history-failed">failed</span>
+                          )}
+                          {' · '}
+                          {relativeTime(entry.at)}
+                        </span>
+                        <button
+                          type="button"
+                          className="history-drop"
+                          onClick={() => forgetEntry(entry.id)}
+                          aria-label="Remove from history"
+                          title="Remove from history"
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="history-foot">
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={clearHistory}>
+                      Clear history
+                    </button>
+                    <span className="faint mono-sm">
+                      kept in this tab only, and cleared when it closes
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : null}
 
           {savingOpen ? (
             <div className="editor-bar">
@@ -411,6 +562,7 @@ export default function QueryConsole() {
         {result && !result.ddl ? (
           <div style={{ marginTop: 10 }}>
             <ResultsGrid
+              exportName={browseTable || result.table || 'query'}
               rows={result.rows}
               elapsedMs={result.elapsedMs}
               truncated={result.truncated}

@@ -112,8 +112,9 @@
      The curve is fast-out/slow-in: movement that decelerates into place feels
      settled, movement that stops abruptly feels dropped. */
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  --dur-1: 120ms;
-  --dur-2: 200ms;
+  --dur-0: 60ms; /* state flips that should feel instant */
+  --dur-1: 90ms; /* hover, press, colour */
+  --dur-2: 160ms; /* something entering or leaving */
 
   /* Focus ring, kept separate from --accent so it can be tuned for the 3:1
      non-text contrast it needs (WCAG 1.4.11) without moving link colour. */
@@ -1940,5 +1941,234 @@ table.grid tbody tr,
   .modal,
   .btn {
     border: 1px solid ButtonBorder;
+  }
+}
+
+/* ==========================================================================
+   RESULTS TOOLING AND HISTORY
+
+   The controls behind find / sort / export in the results grid, and the
+   session history under the editor.
+   ========================================================================== */
+
+/* ------------------------------------------------------------ find in grid */
+
+.grid-find {
+  width: 170px;
+  min-height: var(--ctl-h-sm);
+  padding: 2px var(--sp-2);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  /* Widens on focus because the thing being pasted in is usually an account
+     number that does not fit in 170px, and a field you cannot read back is
+     a field you cannot check before hitting enter. */
+  transition: width var(--dur-2) var(--ease);
+}
+.grid-find:focus {
+  width: 260px;
+}
+
+/* A short confirmation for an action with no visible result of its own --
+   a copy, a download. It replaces nothing and blocks nothing. */
+.grid-flash {
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-bottom: 1px solid var(--border);
+  animation: ui-flash-in var(--dur-2) var(--ease) both;
+}
+@keyframes ui-flash-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ------------------------------------------------------------ sortable head */
+
+.th-sortable {
+  padding: 0;
+}
+
+/* The whole header cell is the hit target, not just the word in it. */
+.th-sort {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-height: var(--ctl-h-sm);
+  padding: var(--sp-1) var(--sp-2);
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+.th-sort:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.th-sort[aria-sort='ascending'],
+.th-sort[aria-sort='descending'] {
+  color: var(--accent);
+}
+.th-arrow {
+  display: inline-block;
+  font-size: var(--fs-2xs);
+  animation: ui-arrow-in var(--dur-2) var(--ease);
+}
+@keyframes ui-arrow-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+/* ------------------------------------------------------------- row reveal */
+
+/*
+ * Rows fade up in sequence when a result lands.
+ *
+ * The delay is capped at 18 steps rather than running to the row count: past
+ * about a fifth of a second the stagger stops reading as one table arriving
+ * and starts reading as the table being slow. The last rows just come in
+ * together, which nobody notices, and the first rows carry the effect.
+ */
+.grid-reveal tbody tr {
+  animation: ui-row-in var(--dur-2) var(--ease) both;
+  animation-delay: calc(min(var(--pk-row, 0), 18) * 12ms);
+}
+@keyframes ui-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+/* ----------------------------------------------------------------- history */
+
+.history {
+  border-top: 1px solid var(--border);
+  background: var(--bg-inset);
+  animation: ui-expand var(--dur-2) var(--ease) both;
+  overflow: hidden;
+}
+@keyframes ui-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2) 0 0;
+  border-bottom: 1px solid var(--border);
+  transition: background-color var(--dur-1) var(--ease);
+}
+.history-row:hover {
+  background: var(--bg-hover);
+}
+.history-row:last-child {
+  border-bottom: 0;
+}
+
+/* The statement itself is the control: clicking it loads it back. */
+.history-sql {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--ctl-h);
+  padding: var(--sp-1) var(--sp-2);
+  background: none;
+  border: 0;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease);
+}
+.history-sql:hover {
+  color: var(--accent);
+}
+
+.history-meta {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Failure is marked by a word as well as the colour, because the row is
+   otherwise identical and colour alone is not a cue (WCAG 1.4.1). */
+.history-failed {
+  color: var(--danger);
+  font-weight: 600;
+}
+.history-row.failed .history-sql {
+  text-decoration: line-through;
+  text-decoration-color: var(--danger);
+  text-decoration-thickness: 1px;
+}
+
+.history-drop {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  font-size: var(--fs-md);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease);
+}
+.history-drop:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.history-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2);
+  border-top: 1px solid var(--border);
+}
+
+/* A ghost button that is currently toggled on. */
+.btn-ghost.is-on {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The global block above already flattens durations. The stagger needs its
+     delay killed too, or the rows still arrive one at a time -- instantly,
+     but in sequence, which is the motion the preference asked to avoid. */
+  .grid-reveal tbody tr {
+    animation-delay: 0ms !important;
+  }
+  .grid-find:focus {
+    width: 170px;
   }
 }
