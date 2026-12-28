@@ -70,6 +70,15 @@ export default function Shell({ username, children }) {
 
   return (
     <div className="shell">
+      {/*
+        First focusable thing on the page, and invisible until it is focused.
+        Without it a keyboard user tabs through the whole sidebar before
+        reaching the content, on every single navigation (WCAG 2.4.1).
+      */}
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+
       <header className="topbar">
         <span className="brand">
           <PokeBall size={15} className="brand-ball" />
@@ -139,6 +148,9 @@ export default function Shell({ username, children }) {
                 <Link
                   href={item.href}
                   className={`nav-item${active ? ' active' : ''}`}
+                  /* The third cue for "you are here", after the tint and the
+                     bar: this one is the only one a screen reader gets. */
+                  aria-current={active ? 'page' : undefined}
                 >
                   {/* The ball marks where you are. With Poke mode off it is a
                       plain dot, so the marker never disappears with the skin. */}
@@ -153,7 +165,15 @@ export default function Shell({ username, children }) {
           <PokeStrip />
         </nav>
 
-        <main className="main">{children}</main>
+        {/*
+          tabIndex -1 so the skip link can actually move focus here. Without
+          it the browser scrolls to the anchor but leaves focus in the link,
+          and the next Tab goes back into the sidebar -- the exact thing the
+          skip link exists to avoid.
+        */}
+        <main className="main" id="main" tabIndex={-1}>
+          {children}
+        </main>
       </div>
     </div>
   );

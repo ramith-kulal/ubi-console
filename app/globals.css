@@ -18,8 +18,11 @@
   --border-strong: #38414f;
 
   --text: #e4e8ee;
-  --text-dim: #9aa4b2;
-  --text-faint: #6b7684;
+  --text-dim: #9aa4b2; /* 7.6:1 on --bg */
+  /* Was #6b7684, which measured 4.09:1 on --bg and so failed WCAG 1.4.3 (AA
+     needs 4.5:1). This is 5.5:1. "Faint" has to mean de-emphasised, not
+     unreadable -- it carries row counts and timestamps, which people read. */
+  --text-faint: #808b9a;
 
   --accent: #4a9eff;
   --accent-dim: #1f4d80;
@@ -40,10 +43,68 @@
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, sans-serif;
 
-  --row-h: 26px;
-  --radius: 5px;
-  --topbar-h: 44px;
-  --sidebar-w: 176px;
+  /* ---------------------------------------------------------- type scale
+
+     In rem, not px, and that is the point rather than a style preference.
+     A px font-size ignores the reader's browser font setting outright, so
+     someone who has set 20px because they need 20px still gets 13px here.
+     Everything below scales from the root, so that setting works and so does
+     zoom (WCAG 1.4.4).
+
+     The ramp is deliberately shallow. This is a dense operational tool, not
+     an article: the job is to be comfortably legible at a glance, not large.
+     Every step is a real step though -- a scale with 12.5px and 12px in it is
+     not a scale, it is two sizes nobody can tell apart doing the work of one. */
+  --fs-2xs: 0.6875rem; /* 11px -- tags, keycaps, counters */
+  --fs-xs: 0.75rem; /* 12px -- meta, captions, column heads */
+  --fs-sm: 0.8125rem; /* 13px -- dense table data */
+  --fs-base: 0.875rem; /* 14px -- body, controls, labels */
+  --fs-md: 0.9375rem; /* 15px -- panel heads, emphasis */
+  --fs-lg: 1.125rem; /* 18px -- page titles */
+  --fs-xl: 1.375rem; /* 22px -- the login brand, and nothing else */
+
+  --lh-tight: 1.3;
+  --lh-base: 1.5;
+
+  /* ------------------------------------------------------------- spacing
+     One scale, so padding across the app is a choice from a set rather than
+     whatever looked right in that file on that day. */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+
+  /* ------------------------------------------------------------ controls
+     32px is not a round number chosen for looks: WCAG 2.2 (2.5.8, Target
+     Size Minimum) asks for 24x24 CSS px, and 32 clears it with room for the
+     border so a slightly-off click still lands. */
+  --ctl-h: 2rem; /* 32px */
+  --ctl-h-sm: 1.75rem; /* 28px */
+
+  /* -------------------------------------------------------------- motion
+     Two durations and one curve, shared. Anything longer than ~200ms on a
+     tool like this stops reading as responsiveness and starts reading as lag.
+     The curve is fast-out/slow-in: movement that decelerates into place feels
+     settled, movement that stops abruptly feels dropped. */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+
+  /* Focus ring, kept separate from --accent so it can be tuned for the 3:1
+     non-text contrast it needs (WCAG 1.4.11) without moving link colour. */
+  --focus: #58a6ff;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-2: 0 4px 14px rgba(0, 0, 0, 0.3);
+  --shadow-3: 0 16px 48px rgba(0, 0, 0, 0.45);
+
+  --row-h: 2rem; /* 32px */
+  --radius: 6px;
+  --radius-sm: 4px;
+  --topbar-h: 3.25rem; /* 52px */
+  --sidebar-w: 184px;
 }
 
 @media (prefers-color-scheme: light) {
@@ -58,8 +119,10 @@
     --border-strong: #b8c0ca;
 
     --text: #1c2128;
-    --text-dim: #57606a;
-    --text-faint: #848d97;
+    --text-dim: #57606a; /* 7.0:1 on white */
+    /* Was #848d97 = 3.36:1 on white, which failed AA more clearly than the
+       dark theme did. #6e7781 is 4.6:1. */
+    --text-faint: #6e7781;
 
     --accent: #0969da;
     --accent-dim: #b6d4fe;
@@ -74,6 +137,14 @@
     --danger-strong: #a40e26;
 
     --uat: #9a6700;
+
+    /* A ring tuned for white: the dark theme's #58a6ff is too pale here to
+       make 3:1 against a light control. */
+    --focus: #0969da;
+
+    --shadow-1: 0 1px 2px rgba(27, 33, 40, 0.08);
+    --shadow-2: 0 4px 14px rgba(27, 33, 40, 0.1);
+    --shadow-3: 0 16px 48px rgba(27, 33, 40, 0.16);
   }
 }
 
@@ -88,13 +159,18 @@ body {
   height: 100%;
 }
 
+/* No font-size here on purpose. Setting one -- even 100% -- is fine, but
+   setting a px value is what breaks the reader's own browser setting, and
+   leaving it alone is the clearest way to say "do not". */
+
 body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 /* Desktop-only tool: no responsive work, but do not let it collapse either. */
@@ -145,7 +221,7 @@ a:hover {
 .brand {
   font-family: var(--mono);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-base);
   letter-spacing: 0.02em;
 }
 
@@ -156,7 +232,7 @@ a:hover {
   align-items: center;
   gap: 6px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--warn-bg);
@@ -179,7 +255,7 @@ a:hover {
 
 .topbar-user {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-dim);
 }
 
@@ -206,7 +282,7 @@ a:hover {
   padding: 6px 9px;
   border-radius: var(--radius);
   color: var(--text-dim);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   cursor: pointer;
   border: 1px solid transparent;
 }
@@ -232,7 +308,7 @@ a:hover {
 .nav-label-soon {
   margin-left: auto;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   color: var(--text-faint);
   border: 1px solid var(--border);
   border-radius: 3px;
@@ -240,7 +316,7 @@ a:hover {
 }
 
 .nav-section {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--text-faint);
@@ -261,13 +337,13 @@ a:hover {
   margin-bottom: 14px;
 }
 .page-title {
-  font-size: 15px;
+  font-size: var(--fs-md);
   font-weight: 600;
   margin: 0;
 }
 .page-sub {
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-family: var(--mono);
 }
 
@@ -287,7 +363,7 @@ a:hover {
   padding: 8px 11px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-inset);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -297,7 +373,7 @@ a:hover {
 
 .btn {
   font-family: var(--sans);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   padding: 5px 12px;
   border-radius: var(--radius);
   border: 1px solid var(--border-strong);
@@ -354,7 +430,7 @@ a:hover {
   color: var(--text);
 }
 .btn-sm {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   padding: 3px 8px;
 }
 
@@ -366,7 +442,7 @@ select {
   border-radius: var(--radius);
   color: var(--text);
   padding: 5px 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   width: 100%;
 }
 input:focus,
@@ -379,7 +455,7 @@ select:focus,
 .tag {
   display: inline-block;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   padding: 1px 6px;
   border-radius: 3px;
   border: 1px solid var(--border);
@@ -417,12 +493,12 @@ select:focus,
   display: grid;
   grid-template-columns: 132px 1fr;
   gap: 3px 12px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .kv dt {
   color: var(--text-faint);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .kv dd {
   margin: 0;
@@ -436,12 +512,12 @@ select:focus,
   padding: 9px 11px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 .callout-icon {
   flex: none;
-  font-size: 13px;
+  font-size: var(--fs-base);
   line-height: 1.35;
 }
 .callout-warn {
@@ -486,7 +562,7 @@ select:focus,
 }
 .list-kv {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
 .list-kv .faint {
@@ -507,7 +583,7 @@ select:focus,
 }
 .mono-sm {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
 }
 
 /* ---------------------------------------------------------------- tables */
@@ -516,12 +592,12 @@ table.grid {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 table.grid th {
   text-align: left;
   font-weight: 600;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
   padding: 5px 9px;
   background: var(--bg-inset);
@@ -582,7 +658,7 @@ table.grid tr.is-live:hover {
 }
 .login-brand {
   font-family: var(--mono);
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   margin-bottom: 4px;
 }
@@ -591,14 +667,14 @@ table.grid tr.is-live:hover {
 }
 .login-field label {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
   margin-bottom: 4px;
   font-family: var(--mono);
 }
 .login-error {
   margin-top: 11px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--danger);
   font-family: var(--mono);
 }
@@ -634,11 +710,11 @@ table.grid tr.is-live:hover {
   cursor: wait;
 }
 .dropzone-title {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   margin-bottom: 3px;
 }
 .dropzone-hint {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
   font-family: var(--mono);
 }
@@ -655,7 +731,7 @@ table.grid tr.is-live:hover {
   gap: 9px;
   padding: 4px 9px;
   border-radius: 3px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .step-icon {
   width: 15px;
@@ -665,7 +741,7 @@ table.grid tr.is-live:hover {
 }
 .step-name {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .step.pending {
   color: var(--text-faint);
@@ -699,7 +775,7 @@ table.grid tr.is-live:hover {
   border-radius: var(--radius);
   padding: 8px 10px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   line-height: 1.55;
   max-height: 290px;
   overflow-y: auto;
@@ -735,7 +811,7 @@ table.grid tr.is-live:hover {
   background: var(--bg-inset);
   border-bottom: 1px solid var(--border);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -748,7 +824,7 @@ table.grid tr.is-live:hover {
 .diff-item {
   padding: 1px 9px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -789,7 +865,7 @@ table.grid tr.is-live:hover {
 .modal-head {
   padding: 12px 15px;
   border-bottom: 1px solid var(--border);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -815,7 +891,7 @@ table.grid tr.is-live:hover {
   padding: 26px 14px;
   text-align: center;
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 
 .row {
@@ -882,7 +958,7 @@ table.grid tr.is-live:hover {
 }
 .rail-label {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-faint);
@@ -892,7 +968,7 @@ table.grid tr.is-live:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
   cursor: pointer;
 }
@@ -931,7 +1007,7 @@ table.grid tr.is-live:hover {
   text-align: left;
   color: var(--text);
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   cursor: pointer;
   word-break: break-all;
 }
@@ -952,7 +1028,7 @@ table.grid tr.is-live:hover {
   border-bottom: 1px solid var(--border);
 }
 .editor-wrap .cm-editor {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .editor-wrap .cm-editor.cm-focused {
   outline: none;
@@ -979,7 +1055,7 @@ table.grid tr.is-live:hover {
   padding: 8px 11px;
   background: var(--danger-bg);
   color: var(--danger);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -999,7 +1075,7 @@ table.grid tr.is-live:hover {
   border: 1px solid transparent;
   border-radius: 3px;
   color: var(--text-dim);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   padding: 3px 9px;
   cursor: pointer;
   font-family: var(--sans);
@@ -1021,7 +1097,7 @@ table.grid tr.is-live:hover {
   border-radius: 3px;
   color: var(--accent);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 0 5px;
   cursor: pointer;
 }
@@ -1036,7 +1112,7 @@ table.grid tr.is-live:hover {
   border: none;
   padding: 0;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text);
   cursor: pointer;
   text-align: left;
@@ -1099,7 +1175,7 @@ table.grid tr.is-live:hover {
   padding: 13px;
   overflow: auto;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1129,7 +1205,7 @@ table.grid tr.is-live:hover {
 }
 .field-label {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
   display: flex;
   align-items: center;
@@ -1151,7 +1227,7 @@ table.grid tr.is-live:hover {
   border-radius: var(--radius);
   color: var(--text);
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   line-height: 1.55;
   padding: 9px;
   resize: vertical;
@@ -1191,7 +1267,7 @@ table.grid tr.is-live:hover {
 /* Small labels on the toolbar controls: three unlabelled dropdowns in a row is
    a puzzle, and a tooltip is not an answer for something you look at all day. */
 .ops-label {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
   font-family: var(--sans);
   white-space: nowrap;
@@ -1211,7 +1287,7 @@ table.grid tr.is-live:hover {
    sets overflow:hidden, so a sticky child of the panel would never stick.) */
 .ops-table {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   max-height: calc(100vh - 250px);
   overflow: auto;
 }
@@ -1236,7 +1312,7 @@ table.grid tr.is-live:hover {
   background: var(--bg-inset);
   color: var(--text-faint);
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.01em;
   padding-top: 5px;
   padding-bottom: 5px;
@@ -1253,7 +1329,7 @@ table.grid tr.is-live:hover {
    does not resize as rows change. */
 .ops-status-select {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 2px 6px;
   width: 100%;
 }
@@ -1267,7 +1343,7 @@ table.grid tr.is-live:hover {
 /* A menu, not a value: it always reads "actions…" and springs back after use. */
 .ops-action-select {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 2px 6px;
   width: auto;
   min-width: 92px;
@@ -1308,7 +1384,7 @@ table.grid tr.is-live:hover {
 
 .flag-name {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1320,11 +1396,11 @@ table.grid tr.is-live:hover {
 }
 .flag-input {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
 }
 .flag-was {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
 
@@ -1369,7 +1445,7 @@ table.grid tr.is-live:hover {
 }
 .switch-label {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.4px;
 }
 .switch.on .switch-label {
@@ -1388,7 +1464,7 @@ table.grid tr.is-live:hover {
   border: none;
   padding: 0 2px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
   cursor: pointer;
   text-decoration: underline;
@@ -1449,7 +1525,7 @@ table.grid tr.is-live:hover {
   align-items: baseline;
   gap: 5px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 2px 7px;
   border-radius: 3px;
   background: var(--accent-bg);
@@ -1488,4 +1564,377 @@ table.grid tr.is-live:hover {
 .bypass-file {
   white-space: pre;
   max-height: 300px;
+}
+
+
+/* ==========================================================================
+   MODERN UI LAYER
+
+   Appended rather than threaded through the 1,400 lines above, so the change
+   is reviewable as one piece and the original rules stay readable as the
+   record of what the app looked like. It loads before poke-theme.css, so the
+   skin still wins wherever it deliberately overrides.
+
+   What this layer is for: applying the type scale, meeting the accessibility
+   standards the app was missing (focus, target size, motion, high contrast),
+   and giving interaction some feedback. It changes sizing and feel, not
+   layout or colour meaning.
+   ========================================================================== */
+
+/* ----------------------------------------------------------------- focus */
+
+/*
+ * One visible focus ring on everything focusable (WCAG 2.4.7).
+ *
+ * The app had a ring on .btn and on inputs only, at `outline-offset: -1px` --
+ * drawn INSIDE the control, where it sits on top of the border and is easy to
+ * miss on a dark background. Offsetting outward puts it against the page
+ * instead, where there is contrast to see it against.
+ *
+ * :focus-visible, not :focus, so a mouse click does not leave a ring behind
+ * on every button; text inputs keep the plain :focus ring below because there
+ * a click IS the start of typing and the ring is wanted.
+ *
+ * :where() keeps specificity at zero, so any rule in this file or the theme
+ * can still override a control's ring without a specificity fight.
+ */
+:where(a, button, [role='button'], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* The inputs' own ring: visible on plain focus, and offset out like the rest. */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+/*
+ * Skip link. The sidebar is a dozen links before the content, and without
+ * this a keyboard user tabs through all of them on every page (WCAG 2.4.1).
+ * Off-screen until focused, then it drops into the corner.
+ */
+.skip-link {
+  position: fixed;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: 200;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-2);
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: translateY(0);
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------ typography */
+
+.page-title {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+}
+.page-sub {
+  font-size: var(--fs-xs);
+}
+.panel-head {
+  font-size: var(--fs-sm);
+  padding: var(--sp-2) var(--sp-3);
+  letter-spacing: -0.005em;
+}
+.panel-body {
+  padding: var(--sp-3);
+}
+
+/* Placeholders have to clear 4.5:1 too -- they are text, and on a form that
+   is the only hint of what the field wants. --text-faint is the floor. */
+::placeholder {
+  color: var(--text-faint);
+  opacity: 1; /* Firefox dims it again without this */
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--text);
+}
+
+/* --------------------------------------------------------------- panels */
+
+.panel {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+
+/* --------------------------------------------------------------- buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--ctl-h);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: 1;
+  border-radius: var(--radius);
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+}
+
+/* A press that moves is the cheapest possible "yes, that registered". One
+   pixel: enough to feel, not enough to shift what is next to it. */
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-primary,
+.btn-danger {
+  box-shadow: var(--shadow-1);
+}
+
+.btn-sm {
+  min-height: var(--ctl-h-sm);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+/* Disabled controls are exempt from the contrast minimum, but 0.45 opacity
+   put them close to invisible on dark. Still clearly off, now still legible. */
+.btn:disabled {
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------------------------- inputs */
+
+input[type='text'],
+input[type='password'],
+input[type='number'],
+input[type='search'],
+select,
+textarea {
+  min-height: var(--ctl-h);
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-base);
+  border-radius: var(--radius);
+  transition:
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease);
+}
+
+input[type='text']:hover:not(:disabled),
+input[type='password']:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.login-field label {
+  font-size: var(--fs-base);
+}
+
+/* ------------------------------------------------------------------- nav */
+
+.nav-item {
+  min-height: var(--ctl-h);
+  padding: 0 var(--sp-2);
+  gap: var(--sp-2);
+  font-size: var(--fs-base);
+  position: relative;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+/*
+ * The current page gets a bar as well as a tint.
+ *
+ * The tint alone is a colour difference doing the work on its own, which is
+ * exactly what WCAG 1.4.1 says not to rely on. The bar is a second, non-colour
+ * cue for the same fact. (The JSX also sets aria-current, which is the third,
+ * for anyone not looking at it at all.)
+ */
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+
+.nav-section {
+  font-size: var(--fs-2xs);
+  padding: var(--sp-4) var(--sp-2) var(--sp-1);
+}
+
+/* ---------------------------------------------------------------- tables */
+
+table.grid {
+  font-size: var(--fs-sm);
+}
+table.grid th {
+  font-size: var(--fs-xs);
+  padding: var(--sp-2) var(--sp-3);
+  letter-spacing: 0.02em;
+  /* The sticky head sat flush on the first row with nothing to separate them
+     while scrolling; the border alone vanishes under a hovered row. */
+  box-shadow: 0 1px 0 var(--border);
+  z-index: 1;
+}
+table.grid td {
+  padding: var(--sp-1) var(--sp-3);
+  height: var(--row-h);
+}
+table.grid tbody tr {
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+/* ------------------------------------------------------------------ tags */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-2xs);
+  padding: 2px var(--sp-2);
+  border-radius: var(--radius-sm);
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------- modal, drawer */
+
+/*
+ * Both grew in abruptly. A short scale-and-rise reads as "this came from the
+ * thing you clicked" rather than "the screen changed"; the backdrop fading
+ * underneath it is what stops the page behind feeling like it jumped.
+ */
+.modal-backdrop {
+  animation: ui-fade var(--dur-2) var(--ease) both;
+}
+.modal {
+  border-radius: 10px;
+  box-shadow: var(--shadow-3);
+  animation: ui-rise var(--dur-2) var(--ease) both;
+}
+.drawer {
+  animation: ui-slide-in var(--dur-2) var(--ease) both;
+}
+.drawer-backdrop {
+  animation: ui-fade var(--dur-2) var(--ease) both;
+}
+
+@keyframes ui-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes ui-slide-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------ scrollbars */
+
+/* The default dark-on-dark scrollbar is nearly invisible against --bg-inset,
+   which matters on a screen whose main job is a long scrolling table. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+  background-clip: padding-box;
+}
+
+/* -------------------------------------------------------- reduced motion */
+
+/*
+ * Everything this layer adds is feedback, not information, so none of it
+ * survives the preference. `animation-duration: 0.01ms` rather than `none`
+ * on purpose: an animation with `both` fill that is cancelled outright never
+ * applies its end state, so a modal set to fade in would stay at opacity 0.
+ * A duration too short to see finishes instantly and lands correctly.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------- forced colours */
+
+/*
+ * Windows High Contrast mode replaces every colour with the user's own, which
+ * silently removes anything carried by a background tint -- the active nav
+ * item, the focus ring, a status tag. These restore the cues using system
+ * colours, which is the only palette that exists in that mode.
+ */
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .nav-item.active {
+    border-color: Highlight;
+  }
+  .nav-item.active::before {
+    background: Highlight;
+  }
+
+  .tag,
+  .panel,
+  .modal,
+  .btn {
+    border: 1px solid ButtonBorder;
+  }
 }
