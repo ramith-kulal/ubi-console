@@ -351,6 +351,53 @@ const SPRITES = {
     </>
   ),
 
+  /*
+   * The one with wings. Drawn in side profile facing right, because unlike
+   * every other sprite here this one is built to CROSS the screen rather than
+   * sit in a corner — PokeInferno flies it from one edge to the other, and a
+   * front-facing creature sliding sideways reads as a sticker being dragged.
+   *
+   * The near wing is a separate group so it can beat independently of the
+   * body; the far wing is darker and beats on the same keyframes a half-cycle
+   * behind, which is most of what sells it as depth rather than two shapes.
+   */
+  charizard: (
+    <>
+      <g className="pk-wing-far">
+        <path d="M31 31C25.5 18.5 16 11 7.5 12.5C8.5 21 13 28.5 21 34.5Z" fill="#2c6f82" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+
+      <g className="pk-tail">
+        <path d="M23 45.5C16.5 50 11 49 7.5 44.5L11.5 40.8C13.8 43.3 16.8 44 20 42.3Z" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M7 30.5C10.6 34.4 13.2 37.4 13.2 40.2C13.2 43.4 10.7 45.4 7.6 45.4C4.5 45.4 2 43.4 2 40.2C2 37.4 4.3 34.4 7 30.5Z" fill="#ff6b35" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M7.2 36C8.9 38.2 10 39.8 10 41.3C10 43.1 8.8 44 7.3 44C5.8 44 4.6 43.1 4.6 41.3C4.6 39.8 5.6 38.2 7.2 36Z" fill="#ffc93c" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+
+      <g className="pk-body">
+        <path d="M21 50.5L19 57.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinecap="round" />
+        <path d="M31 51.5L30 58.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinecap="round" />
+        <ellipse cx="18.6" cy="58.4" rx="4.4" ry="2.6" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="29.8" cy="59.2" rx="4.4" ry="2.6" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M19.5 34.5C19.5 27.5 25 23 32 23C39.5 23 44.5 28.5 44.5 36C44.5 45 38 52 30 52C23 52 19.5 45 19.5 34.5Z" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse cx="30.5" cy="41" rx="7.2" ry="8" fill="#ffd9a0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+
+      <g className="pk-head">
+        <path d="M38 24.5C38 18.5 42.5 14 48.5 14C54 14 58 17.5 58 22C58 26 55 28.5 51 29L40 30Z" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M55.5 20.5C59.5 20.5 62 21.8 62 23.4C62 25 59.5 26.2 55.5 26.2Z" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M45 15.5L40.5 8.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinecap="round" />
+        <path d="M50.5 14.5L48 7" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinecap="round" />
+        <ellipse cx="50.5" cy="20.5" rx="2.6" ry="3.2" fill="#2b2b33" />
+        <circle cx="51.5" cy="19.2" r="1" fill="#ffd9a0" />
+      </g>
+
+      <g className="pk-wing-near">
+        <path d="M33 29C39.5 13.5 50.5 5.5 61 7.5C59.5 18 53.5 27 44 34Z" fill="#5fb8c8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M46 10.5C44.5 17.5 41 24.5 36.5 30" fill="none" stroke="#2b2b33" strokeWidth="1.6" strokeLinecap="round" />
+      </g>
+    </>
+  ),
+
   vulpix: (
     <>
       <g className="pk-body">
@@ -629,6 +676,7 @@ const TRAITS = {
   ditto: { behaviour: 'pk-wobbles' },
   mew: { behaviour: 'pk-floats', floats: true, sparkle: true },
   voltorb: { behaviour: 'pk-rolls', sparks: true },
+  charizard: { behaviour: 'pk-soars', embers: true },
   vulpix: { behaviour: 'pk-struts', embers: true },
   diglett: { behaviour: 'pk-burrows', dust: true },
   staryu: { behaviour: 'pk-spins', gleam: true },

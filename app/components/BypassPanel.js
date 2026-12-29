@@ -14,10 +14,23 @@
  *   - editing is local; nothing is sent until the button is pressed
  *   - the button is red, and says "Enable" when a change weakens a check
  *   - the server re-validates and digest-binds the write (see lib/bypass.js)
+ *
+ * The action bar is PORTALLED to document.body rather than left where it is
+ * written. It is position:fixed, and a fixed element is only fixed to the
+ * viewport while no ancestor has a transform, a filter or a backdrop-filter --
+ * any of those make the ancestor the containing block instead. The Poke skin
+ * puts `backdrop-filter: blur(6px)` on .panel, so in that mode the bar was
+ * being positioned against the panel and then clipped by its overflow:hidden:
+ * the Apply button ended up at the bottom of a long flag list, reachable only
+ * by scrolling, and only in that one theme. Portalling it out of the panel
+ * removes the whole class of problem rather than special-casing the skin.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { streamEvents } from './sse';
+import PokeInferno, { PokeEmberfall } from './PokeInferno';
+import usePokeMode from './usePokeMode';
 import ProgressLog from './ProgressLog';
 
 const STATE = { EDIT: 'edit', RUNNING: 'running', FINISHED: 'finished' };
@@ -105,6 +118,12 @@ export default function BypassPanel({ target, onChanged }) {
   const [steps, setSteps] = useState({});
   const [logs, setLogs] = useState([]);
   const [outcome, setOutcome] = useState(null);
+
+  // Declared with the rest of the state rather than next to the render that
+  // uses them: apply() closes over `poke` and `setBurning`, and a reader
+  // scanning for where they come from should not have to go past it.
+  const poke = usePokeMode();
+  const [burning, setBurning] = useState(false);
 
   // Re-seed whenever the file on disk changes identity. Anything half-typed is
   // deliberately discarded then: it was typed against a file that no longer exists.
@@ -212,6 +231,14 @@ export default function BypassPanel({ target, onChanged }) {
   /** One click: validate on the server, then write and restart. */
   async function apply() {
     setError(null);
+    /*
+     * Only when a bypass is being ENABLED -- the direction that switches a
+     * check off. Playing it on every apply would make it wallpaper; here it
+     * is the same thing the red button already says, in another register.
+     * Fire and forget: the overlay runs alongside the request rather than
+     * delaying it, so nothing about the restart waits on an animation.
+     */
+    if (poke && enabling.length) setBurning(true);
     try {
       const plan = await post({
         kind: 'plan',
@@ -245,6 +272,32 @@ export default function BypassPanel({ target, onChanged }) {
   const proc = target.process;
   const online = proc?.ok && proc.status === 'online';
   const editing = state === STATE.EDIT;
+
+  // createPortal needs a DOM; this component is server-rendered first.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const actionBar =
+    editing && pending.length ? (
+      <div className="action-bar">
+        <span className="action-bar-target mono-sm">{target.pm2Name}</span>
+        <div className="action-bar-changes">
+          {pending.map((change) => (
+            <ChangeChip key={change.key} change={change} />
+          ))}
+        </div>
+        <div className="action-bar-buttons">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>
+            Discard
+          </button>
+          <button type="button" className="btn btn-danger" onClick={apply}>
+            {enabling.length
+              ? `Enable ${enabling.length} bypass${enabling.length === 1 ? '' : 'es'} & restart`
+              : `Apply ${pending.length} change${pending.length === 1 ? '' : 's'} & restart`}
+          </button>
+        </div>
+      </div>
+    ) : null;
 
   return (
     <div className="panel">
@@ -319,6 +372,9 @@ export default function BypassPanel({ target, onChanged }) {
         {/* -------------------------------------------------- flags (editing) */}
         {config && editing ? (
           <>
+            {/* Holds the first flag row clear of the bar pinned above it. */}
+            {pending.length ? <div className="action-bar-spacer" /> : null}
+
             <div className="flag-list">
               {config.keys.map((entry) => {
                 const change = pending.find((c) => c.key === entry.key);
@@ -369,29 +425,7 @@ export default function BypassPanel({ target, onChanged }) {
 
             {showFile ? <pre className="logbox bypass-file">{config.text}</pre> : null}
 
-            {/* ------------------------------------------------- action bar */}
-            {pending.length ? (
-              <>
-                <div className="action-bar-spacer" />
-                <div className="action-bar">
-                  <div className="action-bar-changes">
-                    {pending.map((change) => (
-                      <ChangeChip key={change.key} change={change} />
-                    ))}
-                  </div>
-                  <div className="action-bar-buttons">
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>
-                      Discard
-                    </button>
-                    <button type="button" className="btn btn-danger" onClick={apply}>
-                      {enabling.length
-                        ? `Enable ${enabling.length} bypass${enabling.length === 1 ? '' : 'es'} & restart`
-                        : `Apply ${pending.length} change${pending.length === 1 ? '' : 's'} & restart`}
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : (
+            {pending.length ? null : (
               <div className="faint mono-sm">
                 {target.configPath} · applying backs the file up, writes atomically, restarts{' '}
                 {target.pm2Name}, and restores the backup if it does not come back
@@ -507,6 +541,14 @@ export default function BypassPanel({ target, onChanged }) {
           </div>
         ) : null}
       </div>
+
+      {mounted && actionBar ? createPortal(actionBar, document.body) : null}
+
+      {/* Scenery, for as long as this screen is open. */}
+      {poke && mounted ? <PokeEmberfall /> : null}
+
+      {/* The event. Unmounts itself when it is done. */}
+      {burning ? <PokeInferno onDone={() => setBurning(false)} /> : null}
     </div>
   );
 }

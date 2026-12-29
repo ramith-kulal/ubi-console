@@ -2135,3 +2135,303 @@
     opacity: 1;
   }
 }
+
+/* ==========================================================================
+   CHARIZARD, AND THE FIRE
+
+   The flight behaviour, the wing beats, the ambient embers that sit under the
+   Bypass screen, and the full-page moment that plays when a bypass is enabled.
+   ========================================================================== */
+
+/* The idle behaviour: a slow rise and fall, as if holding altitude. */
+.pk-soars {
+  animation: pk-soar 2.6s ease-in-out infinite;
+}
+@keyframes pk-soar {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-5%) rotate(1.5deg);
+  }
+}
+
+/*
+ * Wing beats. The far wing runs the same keyframes a half-cycle behind the
+ * near one, which is nearly all of what reads as depth -- two wings moving in
+ * lockstep look like one flat shape being squashed.
+ *
+ * transform-box: fill-box so the origin is the wing's own bounding box rather
+ * than the whole 64x64 viewBox; without it the pivot sits in the wrong place
+ * and the wing swings like a door.
+ */
+.pk-wing-near,
+.pk-wing-far {
+  transform-box: fill-box;
+  transform-origin: 15% 85%;
+  animation: pk-wingbeat 0.42s ease-in-out infinite;
+}
+.pk-wing-far {
+  animation-delay: -0.21s;
+}
+@keyframes pk-wingbeat {
+  0%,
+  100% {
+    transform: rotate(-11deg) scaleY(1);
+  }
+  50% {
+    transform: rotate(13deg) scaleY(0.78);
+  }
+}
+
+/* ------------------------------------------------------------- embers */
+
+/*
+ * One ember definition, two densities.
+ *
+ * The lanes, sizes and drifts come from the component as inline styles, so
+ * this file describes the behaviour and the component owns the arrangement.
+ * Each ember rises the full height of the viewport and drifts sideways by its
+ * own --pk-drift, so no two take the same path.
+ */
+.pk-emberfall,
+.pk-inferno-embers {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pk-emberfall i,
+.pk-inferno-embers i {
+  position: absolute;
+  bottom: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffe9a8, #ff8c3a 55%, rgba(255, 90, 30, 0) 72%);
+  animation-name: pk-ember-rise;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+/* The ambient layer is scenery and must never compete with the data on top
+   of it; the blast is the subject for three seconds and is allowed to be. */
+.pk-emberfall i {
+  opacity: 0.38;
+}
+.pk-inferno-embers i {
+  opacity: 0.95;
+  animation-iteration-count: 1;
+  box-shadow: 0 0 12px rgba(255, 140, 60, 0.75);
+}
+
+@keyframes pk-ember-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.5);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(var(--pk-drift, 0), -102vh, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------- the moment */
+
+/*
+ * Above everything, including the mode-switch overlay at 110, because this one
+ * is a response to a button the user just pressed and nothing should be able
+ * to cut across it. pointer-events: none throughout -- it covers the Apply
+ * button that started it, and locking someone out of their own screen for
+ * three seconds to show them a dragon would be an unusually bad trade.
+ */
+.pk-inferno {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  overflow: hidden;
+  animation: pk-inferno-out 3.4s linear both;
+}
+@keyframes pk-inferno-out {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The heat: a band of orange that sweeps the full width behind the flight. */
+.pk-inferno-wash {
+  position: absolute;
+  inset: -20% -60%;
+  background: radial-gradient(
+    ellipse 50% 60% at 50% 55%,
+    rgba(255, 138, 48, 0.42),
+    rgba(255, 80, 30, 0.2) 45%,
+    rgba(255, 60, 20, 0) 72%
+  );
+  animation: pk-wash 3.4s ease-in-out both;
+}
+@keyframes pk-wash {
+  0% {
+    opacity: 0;
+    transform: translateX(-42%) scaleX(0.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(42%) scaleX(1.25);
+  }
+}
+
+/* One short bloom at the instant the breath lands, so the sweep has a peak. */
+.pk-inferno-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 60% 50%, rgba(255, 220, 150, 0.55), rgba(255, 120, 40, 0) 55%);
+  opacity: 0;
+  animation: pk-flash 0.5s ease-out 1.05s both;
+}
+@keyframes pk-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/*
+ * The flight path, in two nested spans so the transforms compose: the outer
+ * one carries the creature across the viewport, the inner one gives it the
+ * rise and fall of real flight. One element trying to do both would need the
+ * two curves multiplied together by hand in every keyframe.
+ */
+.pk-inferno-flight {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  animation: pk-fly-across 3.1s cubic-bezier(0.35, 0, 0.3, 1) 0.15s both;
+}
+@keyframes pk-fly-across {
+  0% {
+    transform: translateX(-28vw);
+  }
+  100% {
+    transform: translateX(118vw);
+  }
+}
+
+.pk-inferno-rider {
+  display: block;
+  animation: pk-fly-bob 1.25s ease-in-out infinite;
+}
+@keyframes pk-fly-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-26px) rotate(3deg);
+  }
+}
+
+/*
+ * The breath. Three stretched teardrops leaving the mouth at slightly
+ * different speeds and lengths, which is what makes it read as a stream
+ * rather than a cone-shaped object being carried along.
+ *
+ * Positioned from the sprite's right edge: the head is at the right of the
+ * 64-unit viewBox, so at 170px the mouth sits at roughly 92% across.
+ */
+.pk-inferno-breath {
+  position: absolute;
+  top: 34%;
+  left: 92%;
+  width: 0;
+  height: 0;
+}
+.pk-inferno-breath i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 245, 200, 0.95),
+    rgba(255, 160, 50, 0.9) 45%,
+    rgba(255, 70, 25, 0) 100%
+  );
+  transform-origin: 0 50%;
+  opacity: 0;
+  animation: pk-breath 1.5s ease-out 0.95s both;
+  filter: blur(1px);
+}
+.pk-inferno-breath i:nth-child(2) {
+  height: 44px;
+  animation-delay: 1.05s;
+  animation-duration: 1.4s;
+  opacity: 0;
+  filter: blur(4px);
+}
+.pk-inferno-breath i:nth-child(3) {
+  height: 14px;
+  animation-delay: 1.15s;
+  animation-duration: 1.2s;
+  filter: blur(0.5px);
+}
+@keyframes pk-breath {
+  0% {
+    width: 0;
+    opacity: 0;
+    transform: translateY(-50%) scaleY(0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  60% {
+    width: 340px;
+    opacity: 0.95;
+    transform: translateY(-50%) scaleY(1.1);
+  }
+  100% {
+    width: 470px;
+    opacity: 0;
+    transform: translateY(-50%) scaleY(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /*
+   * Not frozen -- removed. Everything in this section is a travelling
+   * element, and freezing one parks a 170px dragon across the flag list with
+   * no way for it to leave. The components also check the preference in JS
+   * and decline to mount, so this is the belt to that braces.
+   */
+  .pk-emberfall,
+  .pk-inferno {
+    display: none;
+  }
+}

@@ -1510,14 +1510,20 @@ table.grid tr.is-live:hover {
   text-decoration: none;
 }
 
-/* Appears only when something is pending, pinned to the bottom of the viewport
-   so the button is reachable no matter where in a long flag list the switch was
-   flipped. This IS the review step: the chips are the diff, and the button says
-   what it will do. (Fixed rather than sticky — .panel sets overflow:hidden,
-   which would make a sticky child stick to the panel instead of the viewport.) */
+/* Appears only when something is pending, pinned directly under the topbar so
+   the button is in view the moment a switch is flipped — no scrolling to the
+   end of a long flag list to find it, and no scrolling back. This IS the
+   review step: the chips are the diff, and the button says what it will do.
+
+   Sticky is not an option: .panel sets overflow:hidden, so a sticky child
+   would stick to the panel rather than the viewport. It is fixed, and
+   PORTALLED to document.body by BypassPanel — a fixed element stops being
+   fixed to the viewport as soon as any ancestor has a transform, filter or
+   backdrop-filter, and the Poke skin puts a backdrop-filter on .panel. Left
+   in place it was being positioned against the panel and clipped by it. */
 .action-bar {
   position: fixed;
-  bottom: 14px;
+  top: calc(var(--topbar-h) + var(--sp-2));
   left: calc(var(--sidebar-w) + 24px);
   right: 24px;
   z-index: 20;
@@ -1529,9 +1535,30 @@ table.grid tr.is-live:hover {
   background: var(--bg-raised);
   border: 1px solid var(--accent-dim);
   border-radius: var(--radius);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-2);
+  animation: ui-bar-in var(--dur-2) var(--ease) both;
 }
-/* Keeps the last flag row clear of the fixed bar. */
+
+@keyframes ui-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Which process the restart will hit. The bar is portalled out of the panel,
+   so it has to name its own target rather than rely on sitting inside it. */
+.action-bar-target {
+  flex: 0 0 auto;
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-inset);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+/* Holds the first flag row clear of the bar now pinned above it. */
 .action-bar-spacer {
   height: 52px;
 }
