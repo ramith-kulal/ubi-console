@@ -301,7 +301,7 @@ export default function QueryConsole() {
   async function saveQuery() {
     if (!saveName.trim()) return;
     try {
-      const res = await fetch('/api/saved', {
+      const res = await secureFetch('/api/saved', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: saveName.trim(), sql: sqlText }),

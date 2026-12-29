@@ -1,9 +1,10 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import {
   REFRESH_COOKIE,
   REFRESH_TTL_SECONDS,
   TOKEN_TYPE_REFRESH,
   accessCookieOptions,
+  requestIsHttps,
   createTokenPair,
   expiredCookie,
   refreshCookieOptions,
@@ -139,8 +140,9 @@ export async function POST() {
     claims.ath || undefined
   );
 
-  const access = accessCookieOptions();
-  const refresh = refreshCookieOptions();
+  const https = requestIsHttps(headers());
+  const access = accessCookieOptions(https);
+  const refresh = refreshCookieOptions(https);
   jar.set(access.name, accessToken, access);
   jar.set(refresh.name, refreshToken, refresh);
 
@@ -159,6 +161,6 @@ function fullWindow() {
 }
 
 function clear(jar) {
-  const cleared = expiredCookie(REFRESH_COOKIE);
+  const cleared = expiredCookie(REFRESH_COOKIE, requestIsHttps(headers()));
   jar.set(cleared.name, cleared.value, cleared);
 }

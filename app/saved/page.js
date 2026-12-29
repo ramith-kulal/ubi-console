@@ -15,6 +15,7 @@
 
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import secureFetch from '../components/secureFetch';
 
 function formatWhen(iso) {
   if (!iso) return '—';
@@ -43,7 +44,7 @@ export default function SavedPage() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/saved', { cache: 'no-store' });
+      const res = await secureFetch('/api/saved', { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || `Could not load the saved queries (HTTP ${res.status})`);
@@ -63,7 +64,7 @@ export default function SavedPage() {
   async function remove(id) {
     setBusy(true);
     try {
-      const res = await fetch(`/api/saved?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await secureFetch(`/api/saved?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setError(data.error || 'Could not delete that query');

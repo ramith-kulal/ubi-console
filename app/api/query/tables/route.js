@@ -11,8 +11,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { requireSession } from '@/lib/session-server';
 import { getClient, getTableMeta, formatDbError, describeEndpoint } from '@/lib/db';
+import { withEncryption } from '@/lib/secure-route';
 
 export const runtime = 'nodejs';
+
+/*
+ * The client already reaches this through secureFetch, so it was sending a
+ * crypto session and getting a plaintext response back -- the one endpoint in
+ * the Query screen that was not wrapped. Table and column names are not PII,
+ * but a schema listing is a map of where the PII is, and the inconsistency
+ * was the kind that gets copied into the next route someone adds.
+ */
 
 const TABLES_PATH = path.join(process.cwd(), 'data', 'tables.json');
 
@@ -87,7 +96,7 @@ async function listLiveTables() {
   }
 }
 
-export async function GET(request) {
+async function handleGet(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -135,3 +144,5 @@ export async function GET(request) {
     return Response.json({ error: err.message }, { status: 500 });
   }
 }
+
+export const GET = withEncryption(handleGet);

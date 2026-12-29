@@ -1,10 +1,11 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
   REFRESH_TTL_SECONDS,
   TOKEN_TYPE_REFRESH,
   expiredCookie,
+  requestIsHttps,
   verifySessionToken,
   verifyToken,
 } from '@/lib/auth';
@@ -57,7 +58,7 @@ export async function POST() {
   // Cleared unconditionally. A token we could not verify is still a cookie the
   // browser will keep resending, and the operator asked to be logged out.
   for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) {
-    const cleared = expiredCookie(name);
+    const cleared = expiredCookie(name, requestIsHttps(headers()));
     jar.set(cleared.name, cleared.value, cleared);
   }
 

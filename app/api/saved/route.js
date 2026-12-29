@@ -4,6 +4,13 @@
  * There is deliberately no "run" here. Clicking a saved query loads it into the
  * editor and nothing more, so no destructive statement is ever one click from
  * executing. Whoever runs it still goes through preview and confirmation.
+ *
+ * ENCRYPTED, like the query routes. A saved statement is not metadata -- it is
+ * the WHERE clause someone wrote, so it routinely contains the exact account
+ * number, PAN or Aadhaar that was being looked up. Leaving this endpoint in
+ * the clear meant the same identifiers the /api/query routes take care to
+ * encrypt were going over the wire anyway, in the body of the query that
+ * fetched them. The two paths now match.
  */
 
 import fs from 'node:fs';
@@ -12,6 +19,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { requireSession } from '@/lib/session-server';
 import { analyzeQuery } from '@/lib/query-guard';
+import { withEncryption } from '@/lib/secure-route';
 
 export const runtime = 'nodejs';
 
@@ -34,7 +42,7 @@ async function writeStore(entries) {
   await fsp.writeFile(STORE_PATH, `${JSON.stringify(entries, null, 2)}\n`, 'utf8');
 }
 
-export async function GET() {
+async function handleGet() {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -56,7 +64,7 @@ export async function GET() {
   });
 }
 
-export async function POST(request) {
+async function handlePost(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -98,7 +106,7 @@ export async function POST(request) {
   return Response.json({ ok: true, query: entry });
 }
 
-export async function PUT(request) {
+async function handlePut(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -132,7 +140,7 @@ export async function PUT(request) {
   return Response.json({ ok: true, query: entries[index] });
 }
 
-export async function DELETE(request) {
+async function handleDelete(request) {
   const { session, response } = await requireSession();
   if (!session) return response;
 
@@ -148,3 +156,12 @@ export async function DELETE(request) {
   await writeStore(remaining);
   return Response.json({ ok: true });
 }
+
+/*
+ * Wrapped at the bottom so the handlers above stay plain functions that can be
+ * read, and tested, without the envelope in the way.
+ */
+export const GET = withEncryption(handleGet);
+export const POST = withEncryption(handlePost);
+export const PUT = withEncryption(handlePut);
+export const DELETE = withEncryption(handleDelete);
