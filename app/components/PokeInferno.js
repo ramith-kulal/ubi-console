@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * PokeInferno — the fire-breathing moment, and the embers that live under it.
+ * PokeInferno — the full-screen fire, and the embers that live under it.
  *
  * WHY IT IS HERE AND NOT EVERYWHERE
  *
@@ -12,17 +12,34 @@
  * backend is going down and coming back up. Tying it to the enabling case
  * rather than every apply is what keeps it meaningful instead of noise.
  *
+ * ── How the fire is actually made ─────────────────────────────────────────
+ *
+ * Not blurred gradients. Blurred gradients read as orange fog, because real
+ * flame has a hard, constantly-reshaping edge and fog does not.
+ *
+ * What is here is the real technique: flame-shaped geometry filled with a
+ * white-hot-to-transparent gradient, pushed through an SVG
+ * `feTurbulence` → `feDisplacementMap` pair whose `baseFrequency` is itself
+ * animated. The turbulence is a moving noise field; the displacement map
+ * shoves every pixel of the flame sideways by however much noise sits under
+ * it. That is what produces licking, splitting, curling edges that never
+ * repeat — one filter doing what would otherwise need a sprite sheet.
+ *
+ * Everything is stacked with `mix-blend-mode: screen` so overlapping tongues
+ * ADD light the way real flame does, instead of painting over each other.
+ *
  * Two exports, because they are two different jobs:
  *
  *   PokeEmberfall  ambient. Mounted for as long as the screen is open, drifts
- *                  embers up the whole page at low opacity. Scenery.
- *   PokeInferno    the event. A Charizard crosses the entire viewport, breathes
- *                  a stream of fire, the screen washes orange, and the embers
- *                  blast upward. ~3.2s, then it removes itself.
+ *                  embers up the whole page at low opacity. Deliberately
+ *                  cheap — plain elements, no filter. It runs for minutes.
+ *   PokeInferno    the event. A wall of fire climbs the whole viewport, the
+ *                  dragon crosses it breathing a turbulent stream, the screen
+ *                  blooms, embers blast upward. ~4.2s, then it removes itself.
  *
  * Everything here is pointer-events: none and aria-hidden. It covers the whole
  * page including the Apply button that triggered it, so without that the user
- * would be locked out of their own screen for three seconds — and a screen
+ * would be locked out of their own screen for four seconds — and a screen
  * reader would narrate a dragon.
  */
 
@@ -55,20 +72,44 @@ const AMBIENT = [
   { x: '94%', size: 3, dur: 9.8, delay: -8.6, drift: '12px' },
 ];
 
-/** The blast: denser, faster, and all of it inside the ~3s the event lasts. */
+/** The blast: denser, faster, brighter, and all inside the event's window. */
 const BLAST = [
-  { x: '6%', size: 9, dur: 2.1, delay: 0.9, drift: '30px' },
-  { x: '14%', size: 6, dur: 1.8, delay: 1.15, drift: '-26px' },
-  { x: '22%', size: 11, dur: 2.4, delay: 1.0, drift: '38px' },
-  { x: '30%', size: 7, dur: 1.9, delay: 1.3, drift: '-34px' },
-  { x: '38%', size: 10, dur: 2.2, delay: 1.05, drift: '24px' },
-  { x: '46%', size: 6, dur: 1.7, delay: 1.4, drift: '-30px' },
-  { x: '54%', size: 12, dur: 2.5, delay: 0.95, drift: '42px' },
-  { x: '62%', size: 7, dur: 1.9, delay: 1.25, drift: '-28px' },
-  { x: '70%', size: 9, dur: 2.3, delay: 1.1, drift: '32px' },
-  { x: '78%', size: 6, dur: 1.8, delay: 1.45, drift: '-36px' },
-  { x: '86%', size: 11, dur: 2.2, delay: 1.0, drift: '26px' },
-  { x: '94%', size: 8, dur: 2.0, delay: 1.35, drift: '-22px' },
+  { x: '5%', size: 10, dur: 2.4, delay: 1.0, drift: '34px' },
+  { x: '12%', size: 6, dur: 2.0, delay: 1.3, drift: '-28px' },
+  { x: '19%', size: 13, dur: 2.7, delay: 1.1, drift: '42px' },
+  { x: '26%', size: 7, dur: 2.1, delay: 1.5, drift: '-38px' },
+  { x: '33%', size: 11, dur: 2.5, delay: 1.15, drift: '26px' },
+  { x: '40%', size: 6, dur: 1.9, delay: 1.6, drift: '-32px' },
+  { x: '47%', size: 14, dur: 2.8, delay: 1.05, drift: '46px' },
+  { x: '54%', size: 8, dur: 2.2, delay: 1.4, drift: '-30px' },
+  { x: '61%', size: 10, dur: 2.6, delay: 1.2, drift: '36px' },
+  { x: '68%', size: 6, dur: 2.0, delay: 1.55, drift: '-40px' },
+  { x: '75%', size: 12, dur: 2.4, delay: 1.1, drift: '28px' },
+  { x: '82%', size: 7, dur: 2.1, delay: 1.45, drift: '-24px' },
+  { x: '89%', size: 11, dur: 2.6, delay: 1.25, drift: '38px' },
+  { x: '96%', size: 6, dur: 1.9, delay: 1.5, drift: '-18px' },
+];
+
+/**
+ * The wall of fire, as tongues across a 1200-unit stage.
+ *
+ * `h` is how far up the viewport that tongue reaches at its peak, `dur` how
+ * fast it breathes and `delay` when it starts. The spread of durations is the
+ * important column: give them all the same one and the wall pulses in unison
+ * like a single object, which is the single most obvious tell of fake fire.
+ */
+const TONGUES = [
+  { x: 40, w: 150, h: 0.62, dur: 1.5, delay: 0.0 },
+  { x: 150, w: 115, h: 0.44, dur: 1.15, delay: 0.22 },
+  { x: 255, w: 175, h: 0.78, dur: 1.75, delay: 0.08 },
+  { x: 370, w: 130, h: 0.5, dur: 1.3, delay: 0.34 },
+  { x: 480, w: 190, h: 0.92, dur: 1.95, delay: 0.02 },
+  { x: 600, w: 140, h: 0.56, dur: 1.45, delay: 0.26 },
+  { x: 715, w: 165, h: 0.74, dur: 1.65, delay: 0.12 },
+  { x: 830, w: 120, h: 0.46, dur: 1.2, delay: 0.38 },
+  { x: 935, w: 180, h: 0.85, dur: 1.85, delay: 0.05 },
+  { x: 1060, w: 135, h: 0.52, dur: 1.35, delay: 0.3 },
+  { x: 1160, w: 155, h: 0.68, dur: 1.55, delay: 0.18 },
 ];
 
 function Embers({ cast, className }) {
@@ -92,10 +133,96 @@ function Embers({ cast, className }) {
 }
 
 /**
+ * The gradients and the turbulence, defined once and referenced by url(#id).
+ *
+ * `baseFrequency` is animated with SMIL rather than CSS because CSS cannot
+ * animate a filter primitive's attributes at all. Two values on the x/y pair,
+ * and they are deliberately lopsided: a low x and a high y stretches the
+ * noise cells vertically, which is what makes the distortion read as flame
+ * climbing rather than as static being shaken.
+ */
+function FireDefs() {
+  return (
+    <svg className="pk-fire-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="pk-flame-grad" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#fffdf0" />
+          <stop offset="14%" stopColor="#ffe89a" />
+          <stop offset="34%" stopColor="#ffb02e" />
+          <stop offset="58%" stopColor="#ff5c14" stopOpacity="0.88" />
+          <stop offset="80%" stopColor="#c21f06" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#6b0f00" stopOpacity="0" />
+        </linearGradient>
+
+        <linearGradient id="pk-breath-grad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="12%" stopColor="#fff3c0" />
+          <stop offset="34%" stopColor="#ffc234" />
+          <stop offset="62%" stopColor="#ff6a16" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#c01f04" stopOpacity="0" />
+        </linearGradient>
+
+        {/* The wall: large, slow, heavy displacement. */}
+        <filter id="pk-warp" x="-35%" y="-25%" width="170%" height="150%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.009 0.028"
+            numOctaves="3"
+            seed="11"
+            result="noise"
+          >
+            <animate
+              attributeName="baseFrequency"
+              dur="7s"
+              values="0.009 0.028;0.017 0.045;0.011 0.033;0.009 0.028"
+              repeatCount="indefinite"
+            />
+          </feTurbulence>
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="46"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+          <feGaussianBlur stdDeviation="1.4" />
+        </filter>
+
+        {/* The breath: tighter and faster, because it is a jet and not a fire. */}
+        <filter id="pk-warp-jet" x="-25%" y="-60%" width="150%" height="220%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.022 0.05"
+            numOctaves="2"
+            seed="4"
+            result="jetnoise"
+          >
+            <animate
+              attributeName="baseFrequency"
+              dur="2.2s"
+              values="0.022 0.05;0.04 0.08;0.022 0.05"
+              repeatCount="indefinite"
+            />
+          </feTurbulence>
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="jetnoise"
+            scale="26"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+          <feGaussianBlur stdDeviation="0.9" />
+        </filter>
+      </defs>
+    </svg>
+  );
+}
+
+/**
  * Does this browser want motion at all?
  *
  * Checked in JS rather than left to the CSS, because the reduced-motion rules
- * can only freeze this layer — and a frozen dragon is a 170px sticker parked
+ * can only freeze this layer — and a frozen dragon is a 240px sticker parked
  * over the flag list with no way to leave. The honest response to the
  * preference is not to mount it.
  */
@@ -113,7 +240,7 @@ export function PokeEmberfall() {
   return <Embers cast={AMBIENT} className="pk-emberfall" />;
 }
 
-const DURATION_MS = 3400;
+const DURATION_MS = 4200;
 
 export default function PokeInferno({ onDone }) {
   const [ready, setReady] = useState(false);
@@ -135,25 +262,86 @@ export default function PokeInferno({ onDone }) {
 
   return createPortal(
     <div className="pk-inferno" aria-hidden="true">
-      {/* The heat behind everything: a wash that sweeps the full width. */}
-      <span className="pk-inferno-wash" />
-      <span className="pk-inferno-flash" />
+      <FireDefs />
 
-      {/* The flight path. The creature and its breath travel together, so the
-          stream stays at the mouth without either being measured against the
-          other in JS. */}
+      {/* Everything behind the fire drops back, so the fire is the light. */}
+      <span className="pk-fire-dim" />
+
+      {/*
+        The wall. preserveAspectRatio="none" lets the 1200-unit stage stretch
+        to whatever the viewport is, so the tongues spread across the full
+        width on a laptop and on an ultrawide alike rather than bunching in
+        the middle.
+      */}
+      <svg
+        className="pk-firewall"
+        viewBox="0 0 1200 600"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <g filter="url(#pk-warp)">
+          {TONGUES.map((tongue) => (
+            <ellipse
+              key={tongue.x}
+              className="pk-tongue"
+              cx={tongue.x}
+              cy={620}
+              rx={tongue.w / 2}
+              ry={tongue.w * 1.5}
+              fill="url(#pk-flame-grad)"
+              style={{
+                animationDuration: `${tongue.dur}s`,
+                animationDelay: `${tongue.delay}s`,
+                '--pk-reach': tongue.h,
+              }}
+            />
+          ))}
+        </g>
+      </svg>
+
+      {/* The light the wall throws onto the room. */}
+      <span className="pk-fire-glow" />
+
+      {/*
+        The flight path, in two nested spans so the transforms compose: the
+        outer one carries the creature across the viewport, the inner one
+        gives it the rise and fall of real flight. One element doing both
+        would need the two curves multiplied together by hand in every frame.
+      */}
       <span className="pk-inferno-flight">
         <span className="pk-inferno-rider">
-          <span className="pk-inferno-breath">
-            <i />
-            <i />
-            <i />
-          </span>
-          <Pokemon name="charizard" size={170} />
+          <svg
+            className="pk-breath"
+            viewBox="0 0 400 160"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <g filter="url(#pk-warp-jet)">
+              {/* A cone, not a bar: wide at the far end is what a jet of
+                  flame does as it loses pressure and entrains air. */}
+              <path
+                className="pk-breath-jet"
+                d="M0 74C70 66 150 54 250 36C330 22 380 14 400 10L400 150C380 146 330 138 250 124C150 106 70 94 0 86Z"
+                fill="url(#pk-breath-grad)"
+              />
+              <path
+                className="pk-breath-core"
+                d="M0 76C60 72 130 64 215 52C290 42 340 36 360 33L360 127C340 124 290 118 215 108C130 96 60 88 0 84Z"
+                fill="url(#pk-breath-grad)"
+              />
+            </g>
+          </svg>
+
+          <Pokemon name="cinderwyrm" size={240} />
         </span>
       </span>
 
       <Embers cast={BLAST} className="pk-inferno-embers" />
+
+      {/* One bloom at the instant the breath lands, so the sweep has a peak. */}
+      <span className="pk-inferno-flash" />
     </div>,
     document.body
   );

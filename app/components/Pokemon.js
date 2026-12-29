@@ -352,48 +352,100 @@ const SPRITES = {
   ),
 
   /*
-   * The one with wings. Drawn in side profile facing right, because unlike
-   * every other sprite here this one is built to CROSS the screen rather than
-   * sit in a corner — PokeInferno flies it from one edge to the other, and a
-   * front-facing creature sliding sideways reads as a sticker being dragged.
+   * CINDERWYRM -- an original creature, drawn for this app.
    *
-   * The near wing is a separate group so it can beat independently of the
-   * body; the far wing is darker and beats on the same keyframes a half-cycle
-   * behind, which is most of what sells it as depth rather than two shapes.
+   * It is the one sprite in here with real detail, because it is the only one
+   * flown across the whole viewport at 240px by PokeInferno; at that size the
+   * simplified shapes the rest of the roster uses read as a cutout.
+   *
+   * Its own design, deliberately: a long serpentine neck rather than a stocky
+   * one, a three-point swept crest instead of paired horns, scalloped crimson
+   * wings instead of flat membranes, and the fire running along its SPINE as a
+   * ridge of flame rather than burning at the tail tip. Crimson, charcoal and
+   * gold. The tail ends in a splayed fan, not a torch.
+   *
+   * Side profile facing right, neck arched, mid-roar. Built in depth order --
+   * far wing, tail, far limbs, torso, spine fire, near limbs, head, near wing
+   * -- so the near wing crosses in front of the chest the way it does in
+   * flight. The two wings beat on the same keyframes a half-cycle apart,
+   * which is most of what reads as depth; the scalloped trailing edge and the
+   * struts are what make them read as wings rather than two red triangles.
    */
-  charizard: (
+  cinderwyrm: (
     <>
       <g className="pk-wing-far">
-        <path d="M31 31C25.5 18.5 16 11 7.5 12.5C8.5 21 13 28.5 21 34.5Z" fill="#2c6f82" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M30 30C25.5 17 17 9 6.5 10C7 19.5 11.5 28 21 34.5Z" fill="#6e1526" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M24.5 27.5C19 21 12.5 15.5 7 12.5" fill="none" stroke="#2b2b33" strokeWidth="1.1" strokeLinecap="round" opacity="0.6" />
+        <path d="M22 31.5C17 26 11 21 6.5 18.5" fill="none" stroke="#2b2b33" strokeWidth="1.1" strokeLinecap="round" opacity="0.6" />
       </g>
 
+      {/* Whip tail, ending in a splayed fan rather than a flame. */}
       <g className="pk-tail">
-        <path d="M23 45.5C16.5 50 11 49 7.5 44.5L11.5 40.8C13.8 43.3 16.8 44 20 42.3Z" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M7 30.5C10.6 34.4 13.2 37.4 13.2 40.2C13.2 43.4 10.7 45.4 7.6 45.4C4.5 45.4 2 43.4 2 40.2C2 37.4 4.3 34.4 7 30.5Z" fill="#ff6b35" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M7.2 36C8.9 38.2 10 39.8 10 41.3C10 43.1 8.8 44 7.3 44C5.8 44 4.6 43.1 4.6 41.3C4.6 39.8 5.6 38.2 7.2 36Z" fill="#ffc93c" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M24 44.5C18 51 11 53 5 49.5C2.2 47.8 1 44.6 1.8 41.4L7 42.6C6.7 44.2 7.2 45.4 8.5 46.2C11.2 47.8 14.8 46.2 18.5 41.8Z" fill="#a61f32" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M4.4 42L0.6 36.8M4.4 42L0.2 41.2M4.4 42L1.4 46.6" fill="none" stroke="#e8b43c" strokeWidth="2" strokeLinecap="round" />
       </g>
 
+      {/* Far limbs, a shade down so they read as behind the torso. */}
       <g className="pk-body">
-        <path d="M21 50.5L19 57.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinecap="round" />
-        <path d="M31 51.5L30 58.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinecap="round" />
-        <ellipse cx="18.6" cy="58.4" rx="4.4" ry="2.6" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <ellipse cx="29.8" cy="59.2" rx="4.4" ry="2.6" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M19.5 34.5C19.5 27.5 25 23 32 23C39.5 23 44.5 28.5 44.5 36C44.5 45 38 52 30 52C23 52 19.5 45 19.5 34.5Z" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <ellipse cx="30.5" cy="41" rx="7.2" ry="8" fill="#ffd9a0" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M22 47.5C20.5 52 19.5 55.5 19.8 58" fill="none" stroke="#2b2b33" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M15.5 60.5C15.5 58.3 17.3 56.8 19.8 56.8C22.3 56.8 24 58.3 24 60.5Z" fill="#7d1624" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+
+        {/* Torso, with charcoal belly plates rather than a pale underside. */}
+        <path d="M19 34.5C19 26.5 25 21.5 33 21.5C41.5 21.5 46.5 27.5 46.5 35.5C46.5 45 39.5 52 30.5 52C22.5 52 19 45.5 19 34.5Z" fill="#a61f32" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M23.5 33C27 30.5 35 30.5 38.5 34C39.5 41 36.5 48.5 30.5 50C25 48.5 22.5 40 23.5 33Z" fill="#33262c" stroke="#2b2b33" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M24.4 36.5H37.8M24.2 41H38.2M25.4 45.5H36.4" fill="none" stroke="#e8b43c" strokeWidth="1" strokeLinecap="round" opacity="0.55" />
+
+        {/* Near leg, forward, with gold claws. */}
+        <path d="M33 50.5C32.5 54.5 32.2 57.5 32.8 59.5" fill="none" stroke="#2b2b33" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M27.8 61.8C27.8 59.4 29.9 57.8 32.9 57.8C35.9 57.8 38 59.4 38 61.8Z" fill="#a61f32" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M29.4 61.8V63.4M32.9 61.8V63.6M36.4 61.8V63.4" fill="none" stroke="#e8b43c" strokeWidth="1.4" strokeLinecap="round" />
+
+        {/* Fore limb, reaching, clawed. */}
+        <path d="M38 36.5C42 37.5 44.5 40 45.5 43.5" fill="none" stroke="#2b2b33" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M44 41.5C47 41.5 49 43.3 49 45.8C49 47.6 47.8 48.8 46 48.8C43.8 48.8 42.5 47 42.8 44.5Z" fill="#a61f32" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M48.4 46.6L50.8 48.6M46.6 48.6L48.2 51M44.4 48.8L45 51.4" fill="none" stroke="#e8b43c" strokeWidth="1.4" strokeLinecap="round" />
+      </g>
+
+      {/*
+       * The signature: fire along the spine, not at the tail. Its own class so
+       * the CSS can flicker it independently of the wing beat.
+       */}
+      <g className="pk-crest-fire">
+        <path d="M22.5 29.5C21.6 26.4 22.4 23.8 24.6 21.4C24.3 24 25 25.8 26.4 27.2Z" fill="#ff7a1f" stroke="#2b2b33" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M28 25.8C27 22.2 28 19.2 30.6 16.4C30.2 19.4 31 21.6 32.6 23.2Z" fill="#ff9b2f" stroke="#2b2b33" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M34.4 24.4C33.6 21.4 34.4 18.9 36.6 16.6C36.3 19 37 20.8 38.3 22.1Z" fill="#ffc83c" stroke="#2b2b33" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
       </g>
 
       <g className="pk-head">
-        <path d="M38 24.5C38 18.5 42.5 14 48.5 14C54 14 58 17.5 58 22C58 26 55 28.5 51 29L40 30Z" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M55.5 20.5C59.5 20.5 62 21.8 62 23.4C62 25 59.5 26.2 55.5 26.2Z" fill="#ff9b52" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M45 15.5L40.5 8.5" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinecap="round" />
-        <path d="M50.5 14.5L48 7" fill="none" stroke="#2b2b33" strokeWidth="2" strokeLinecap="round" />
-        <ellipse cx="50.5" cy="20.5" rx="2.6" ry="3.2" fill="#2b2b33" />
-        <circle cx="51.5" cy="19.2" r="1" fill="#ffd9a0" />
+        {/* Long serpentine neck into an arched jaw. */}
+        <path d="M36 27.5C35.6 20.5 39.5 14.5 46.5 13C52.8 11.6 58 14 59.2 18.4C60.2 22 58.2 25.2 54.4 26.6L41 31.5Z" fill="#a61f32" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        {/* Narrow snout. */}
+        <path d="M55.5 16.2C60 15.6 63.3 16.6 63.7 18.7C64.1 20.8 61.4 22.5 57 23.2Z" fill="#a61f32" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx="61.7" cy="18.4" r="0.85" fill="#2b2b33" />
+        {/* Open jaw — the frame the breath leaves from. */}
+        <path d="M55.2 23C58.7 22.8 61.6 24 62.2 25.9C62.8 28 60.1 29.6 56 29.4C52.5 29.2 50.8 27.2 51.3 25.3Z" fill="#5e1220" stroke="#2b2b33" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M54 23.5L55.2 26M57.6 23.5L58.4 26.1M60.2 24.5L60.6 26.8" fill="none" stroke="#f2e2c4" strokeWidth="1.2" strokeLinecap="round" />
+        {/* Three-point swept crest, gold — not paired horns. */}
+        <path d="M45.6 13.4L38.6 7.8" fill="none" stroke="#2b2b33" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M45.6 13.4L38.6 7.8" fill="none" stroke="#e8b43c" strokeWidth="1.2" strokeLinecap="round" />
+        <path d="M49 12.6L44.4 4.6" fill="none" stroke="#2b2b33" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M49 12.6L44.4 4.6" fill="none" stroke="#e8b43c" strokeWidth="1.2" strokeLinecap="round" />
+        <path d="M52.6 12.8L50.8 4.4" fill="none" stroke="#2b2b33" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M52.6 12.8L50.8 4.4" fill="none" stroke="#e8b43c" strokeWidth="1.2" strokeLinecap="round" />
+        {/* Narrowed eye. */}
+        <path d="M47.4 18C49 16.8 51.3 17 52.5 18.4C51.3 20 48.8 20.2 47.4 19Z" fill="#2b2b33" />
+        <circle cx="50.2" cy="18.3" r="0.9" fill="#ffc83c" />
       </g>
 
       <g className="pk-wing-near">
-        <path d="M33 29C39.5 13.5 50.5 5.5 61 7.5C59.5 18 53.5 27 44 34Z" fill="#5fb8c8" stroke="#2b2b33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M46 10.5C44.5 17.5 41 24.5 36.5 30" fill="none" stroke="#2b2b33" strokeWidth="1.6" strokeLinecap="round" />
+        {/* Scalloped trailing edge — three notches, not a straight hypotenuse. */}
+        <path d="M33 28C38.5 11 51 2 63 4C62.6 9.4 60.6 14.4 57.4 19C58.8 20.6 58.4 22.4 56.2 23.2C55.2 25 53.8 26.6 52 28.2C53 30 52.2 31.8 50 32.6C48.2 34 46.2 35.2 44 36.2Z" fill="#c42a3e" stroke="#2b2b33" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M59 5.5C54 13.5 48.5 21.5 42.5 29.5" fill="none" stroke="#2b2b33" strokeWidth="1.1" strokeLinecap="round" opacity="0.65" />
+        <path d="M52.5 5C49 13 44.5 20.5 38.5 28.5" fill="none" stroke="#2b2b33" strokeWidth="1.1" strokeLinecap="round" opacity="0.65" />
+        <path d="M45.5 6C43 13 39.5 20.5 35 28" fill="none" stroke="#2b2b33" strokeWidth="1.1" strokeLinecap="round" opacity="0.65" />
+        {/* Gold leading edge and the clawed thumb. */}
+        <path d="M33 28C38.5 11 51 2 63 4" fill="none" stroke="#e8b43c" strokeWidth="1.3" strokeLinecap="round" />
+        <path d="M63 4L63.8 0.8" fill="none" stroke="#2b2b33" strokeWidth="1.8" strokeLinecap="round" />
       </g>
     </>
   ),
@@ -676,7 +728,7 @@ const TRAITS = {
   ditto: { behaviour: 'pk-wobbles' },
   mew: { behaviour: 'pk-floats', floats: true, sparkle: true },
   voltorb: { behaviour: 'pk-rolls', sparks: true },
-  charizard: { behaviour: 'pk-soars', embers: true },
+  cinderwyrm: { behaviour: 'pk-soars', embers: true },
   vulpix: { behaviour: 'pk-struts', embers: true },
   diglett: { behaviour: 'pk-burrows', dust: true },
   staryu: { behaviour: 'pk-spins', gleam: true },
