@@ -2545,3 +2545,164 @@
     display: none;
   }
 }
+
+/* ------------------------------------------------- smoke and heat haze */
+
+/*
+ * Smoke billows rather than flickers: a long duration, a slow drift sideways,
+ * and it never reaches full opacity. It rises past the top of the stage and
+ * fades, which is why its scale keeps growing to the end — real smoke expands
+ * as it cools and spreads.
+ */
+.pk-smoke {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation-name: pk-smoke-rise;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+@keyframes pk-smoke-rise {
+  0% {
+    transform: translate(0, 10%) scale(0.4);
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.85;
+  }
+  70% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(var(--pk-smoke-drift, 0), -115%) scale(1.5);
+    opacity: 0;
+  }
+}
+
+/*
+ * Heat shimmer over the page content.
+ *
+ * The mask is what keeps this honest: the distortion is strongest just above
+ * the flames and gone by the middle of the screen, because that is where
+ * heated air actually is. An even blur over the whole viewport would read as
+ * the page going out of focus, which is a completely different effect.
+ */
+.pk-heat-haze {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(2.4px) saturate(1.25) brightness(1.06);
+  -webkit-backdrop-filter: blur(2.4px) saturate(1.25) brightness(1.06);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 28%, transparent 58%);
+  -webkit-mask-image: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.5) 28%,
+    transparent 58%
+  );
+  animation: pk-haze 4.2s ease-in-out both;
+  will-change: transform, opacity;
+}
+@keyframes pk-haze {
+  0% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+  18% {
+    opacity: 1;
+  }
+  /* The uneven steps are the point: air above a fire does not breathe on a
+     metronome, and a sine wave here is immediately readable as an animation. */
+  34% {
+    transform: scaleY(1.012) translateY(-2px);
+  }
+  47% {
+    transform: scaleY(0.996) translateY(1px);
+  }
+  58% {
+    transform: scaleY(1.016) translateY(-3px);
+  }
+  69% {
+    transform: scaleY(1.002) translateY(0);
+  }
+  80% {
+    opacity: 1;
+    transform: scaleY(1.008) translateY(-1px);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+/*
+ * Firelight flicker on the room.
+ *
+ * Overrides the smooth fade the glow had on its own. The values are
+ * deliberately irregular -- a fire does not pulse evenly, and an even pulse
+ * is the second most obvious tell after everything moving in unison.
+ */
+.pk-fire-glow {
+  animation: pk-glow-flicker 4.2s ease-in-out both;
+}
+@keyframes pk-glow-flicker {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.92;
+  }
+  26% {
+    opacity: 0.68;
+  }
+  33% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 0.8;
+  }
+  49% {
+    opacity: 0.97;
+  }
+  57% {
+    opacity: 0.72;
+  }
+  64% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.85;
+  }
+  82% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-heat-haze {
+    display: none;
+  }
+}
+
+/* ----------------------------------------------------------- GPU fire */
+
+/*
+ * The shader canvas. screen blending for the same reason the SVG wall uses
+ * it: fire emits light, it does not cover what is behind it — so the console
+ * underneath should brighten where the flame is, not be painted over.
+ *
+ * No animation here at all. Every frame of this comes from the shader, and
+ * the fade in and out is a uniform rather than a CSS opacity, so the fire can
+ * die down unevenly the way one actually does instead of being dissolved as
+ * a flat image.
+ */
+.pk-fire-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}

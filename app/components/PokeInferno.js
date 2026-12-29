@@ -37,6 +37,17 @@
  *                  dragon crosses it breathing a turbulent stream, the screen
  *                  blooms, embers blast upward. ~4.2s, then it removes itself.
  *
+ * ── Two fires, and why both exist ─────────────────────────────────────────
+ *
+ * The wall is drawn by FireCanvas, a GPU fragment shader — domain-warped fBm,
+ * which is what real-time fire is actually made of and a long way past what a
+ * filter chain can reach. The SVG tongues below are the fallback, rendered
+ * only when WebGL cannot be had. That is not a theoretical branch: remote
+ * desktops, locked-down VMs and software rendering all refuse WebGL, and this
+ * console is run over tunnels into exactly that sort of machine. The smoke
+ * and the heat haze are SVG and CSS either way, so the fallback is a
+ * downgrade in the flame and nothing else.
+ *
  * Everything here is pointer-events: none and aria-hidden. It covers the whole
  * page including the Apply button that triggered it, so without that the user
  * would be locked out of their own screen for four seconds — and a screen
@@ -46,6 +57,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Pokemon from './Pokemon';
+import FireCanvas from './FireCanvas';
 
 /**
  * Ember lanes, fixed rather than random.
@@ -98,6 +110,23 @@ const BLAST = [
  * important column: give them all the same one and the wall pulses in unison
  * like a single object, which is the single most obvious tell of fake fire.
  */
+/*
+ * Smoke, above the flames.
+ *
+ * A fire with no smoke is one of the clearest tells that something is
+ * animated rather than burning — real flame always carries soot and heated
+ * air above the luminous part. These rise higher than the tongues, move
+ * slower, and never reach full opacity, so they darken the page above the
+ * fire instead of drawing attention to themselves.
+ */
+const SMOKE = [
+  { x: 120, w: 300, dur: 5.2, delay: 0.5, drift: -60 },
+  { x: 390, w: 360, dur: 6.1, delay: 0.2, drift: 40 },
+  { x: 660, w: 320, dur: 5.6, delay: 0.75, drift: -45 },
+  { x: 930, w: 380, dur: 6.5, delay: 0.35, drift: 55 },
+  { x: 1140, w: 280, dur: 5.0, delay: 0.9, drift: -30 },
+];
+
 const TONGUES = [
   { x: 40, w: 150, h: 0.62, dur: 1.5, delay: 0.0 },
   { x: 150, w: 115, h: 0.44, dur: 1.15, delay: 0.22 },
@@ -154,6 +183,12 @@ function FireDefs() {
           <stop offset="100%" stopColor="#6b0f00" stopOpacity="0" />
         </linearGradient>
 
+        <linearGradient id="pk-smoke-grad" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#5a4038" stopOpacity="0.5" />
+          <stop offset="40%" stopColor="#3a2a28" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="#1a1416" stopOpacity="0" />
+        </linearGradient>
+
         <linearGradient id="pk-breath-grad" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#ffffff" />
           <stop offset="12%" stopColor="#fff3c0" />
@@ -186,6 +221,34 @@ function FireDefs() {
             yChannelSelector="G"
           />
           <feGaussianBlur stdDeviation="1.4" />
+        </filter>
+
+        {/* Smoke: very low frequency and a big scale, so it billows in slow
+            lobes instead of flickering. The same primitive pair tuned the
+            other way from the flame. */}
+        <filter id="pk-warp-smoke" x="-40%" y="-30%" width="180%" height="160%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.004 0.009"
+            numOctaves="2"
+            seed="23"
+            result="smokenoise"
+          >
+            <animate
+              attributeName="baseFrequency"
+              dur="12s"
+              values="0.004 0.009;0.008 0.014;0.004 0.009"
+              repeatCount="indefinite"
+            />
+          </feTurbulence>
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="smokenoise"
+            scale="70"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+          <feGaussianBlur stdDeviation="9" />
         </filter>
 
         {/* The breath: tighter and faster, because it is a jet and not a fire. */}
@@ -244,6 +307,7 @@ const DURATION_MS = 4200;
 
 export default function PokeInferno({ onDone }) {
   const [ready, setReady] = useState(false);
+  const [glFailed, setGlFailed] = useState(false);
 
   useEffect(() => {
     if (!motionWanted()) {
@@ -267,6 +331,9 @@ export default function PokeInferno({ onDone }) {
       {/* Everything behind the fire drops back, so the fire is the light. */}
       <span className="pk-fire-dim" />
 
+      {/* The real flame: domain-warped fBm on the GPU. */}
+      <FireCanvas durationMs={DURATION_MS} onUnsupported={() => setGlFailed(true)} />
+
       {/*
         The wall. preserveAspectRatio="none" lets the 1200-unit stage stretch
         to whatever the viewport is, so the tongues spread across the full
@@ -280,7 +347,30 @@ export default function PokeInferno({ onDone }) {
         aria-hidden="true"
         focusable="false"
       >
-        <g filter="url(#pk-warp)">
+        {/* Behind the flame, so the luminous part always reads in front of
+            its own smoke. */}
+        <g filter="url(#pk-warp-smoke)">
+          {SMOKE.map((puff) => (
+            <ellipse
+              key={puff.x}
+              className="pk-smoke"
+              cx={puff.x}
+              cy={600}
+              rx={puff.w / 2}
+              ry={puff.w * 0.95}
+              fill="url(#pk-smoke-grad)"
+              style={{
+                animationDuration: `${puff.dur}s`,
+                animationDelay: `${puff.delay}s`,
+                '--pk-smoke-drift': `${puff.drift}px`,
+              }}
+            />
+          ))}
+        </g>
+
+        {/* Only when the GPU path is unavailable — otherwise the shader is
+            the flame and these would double it. */}
+        <g filter="url(#pk-warp)" style={{ display: glFailed ? '' : 'none' }}>
           {TONGUES.map((tongue) => (
             <ellipse
               key={tongue.x}
@@ -302,6 +392,17 @@ export default function PokeInferno({ onDone }) {
 
       {/* The light the wall throws onto the room. */}
       <span className="pk-fire-glow" />
+
+      {/*
+        Heat shimmer over the page itself.
+
+        backdrop-filter rather than a painted layer, so it distorts the actual
+        console underneath — the table, the flag rows, whatever is there. It
+        is what air above a fire does to everything seen through it, and it is
+        the one effect here that makes the fire feel like it is IN the room
+        rather than drawn on the glass in front of it.
+      */}
+      <span className="pk-heat-haze" />
 
       {/*
         The flight path, in two nested spans so the transforms compose: the
