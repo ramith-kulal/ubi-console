@@ -29,7 +29,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { streamEvents } from './sse';
-import PokeInferno, { PokeEmberfall } from './PokeInferno';
+import PokeInferno from './PokeInferno';
 import usePokeMode from './usePokeMode';
 import ProgressLog from './ProgressLog';
 
@@ -544,10 +544,8 @@ export default function BypassPanel({ target, onChanged }) {
 
       {mounted && actionBar ? createPortal(actionBar, document.body) : null}
 
-      {/* Scenery, for as long as this screen is open. */}
-      {poke && mounted ? <PokeEmberfall /> : null}
-
-      {/* The event. Unmounts itself when it is done. */}
+      {/* Plays once, then unmounts itself. Nothing animates on this screen
+          while it is simply sitting open. */}
       {burning ? <PokeInferno onDone={() => setBurning(false)} /> : null}
     </div>
   );

@@ -2283,7 +2283,7 @@
   z-index: 120;
   pointer-events: none;
   overflow: hidden;
-  animation: pk-inferno-out 4.2s linear both;
+  animation: pk-inferno-out 1.6s linear both;
 }
 @keyframes pk-inferno-out {
   0%,
@@ -2304,27 +2304,6 @@
   pointer-events: none;
 }
 
-/* Everything behind the fire drops back, so the fire is the light in the room
-   rather than a bright thing sitting on top of a bright page. */
-.pk-fire-dim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 100%, rgba(40, 6, 0, 0.1), rgba(8, 4, 10, 0.62) 70%);
-  animation: pk-dim 4.2s ease-in-out both;
-}
-@keyframes pk-dim {
-  0% {
-    opacity: 0;
-  }
-  15%,
-  75% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 /*
  * The wall of fire.
  *
@@ -2337,9 +2316,10 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 100%;
+  height: 26vh;
+  opacity: 0.6;
   mix-blend-mode: screen;
-  animation: pk-firewall-in 4.2s ease-out both;
+  animation: pk-firewall-in 1.6s ease-out both;
   will-change: transform, opacity;
 }
 @keyframes pk-firewall-in {
@@ -2398,7 +2378,7 @@
     rgba(255, 60, 20, 0) 75%
   );
   mix-blend-mode: screen;
-  animation: pk-glow 4.2s ease-in-out both;
+  animation: pk-glow 1.6s ease-in-out both;
 }
 @keyframes pk-glow {
   0% {
@@ -2419,7 +2399,7 @@
   position: absolute;
   top: 30%;
   left: 0;
-  animation: pk-fly-across 3.9s cubic-bezier(0.34, 0, 0.3, 1) 0.2s both;
+  animation: pk-fly-across 1.5s cubic-bezier(0.3, 0, 0.35, 1) 0.05s both;
 }
 @keyframes pk-fly-across {
   0% {
@@ -2465,7 +2445,7 @@
   overflow: visible;
   transform-origin: 0 50%;
   mix-blend-mode: screen;
-  animation: pk-breath-fire 2s ease-out 0.95s both;
+  animation: pk-breath-fire 0.8s ease-out 0.35s both;
   will-change: width, transform, opacity;
 }
 @keyframes pk-breath-fire {
@@ -2517,7 +2497,7 @@
   );
   mix-blend-mode: screen;
   opacity: 0;
-  animation: pk-flash 0.55s ease-out 1.2s both;
+  animation: pk-flash 0.4s ease-out 0.5s both;
 }
 @keyframes pk-flash {
   0% {
@@ -2546,94 +2526,6 @@
   }
 }
 
-/* ------------------------------------------------- smoke and heat haze */
-
-/*
- * Smoke billows rather than flickers: a long duration, a slow drift sideways,
- * and it never reaches full opacity. It rises past the top of the stage and
- * fades, which is why its scale keeps growing to the end — real smoke expands
- * as it cools and spreads.
- */
-.pk-smoke {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation-name: pk-smoke-rise;
-  animation-timing-function: ease-out;
-  animation-iteration-count: infinite;
-  will-change: transform, opacity;
-}
-@keyframes pk-smoke-rise {
-  0% {
-    transform: translate(0, 10%) scale(0.4);
-    opacity: 0;
-  }
-  22% {
-    opacity: 0.85;
-  }
-  70% {
-    opacity: 0.5;
-  }
-  100% {
-    transform: translate(var(--pk-smoke-drift, 0), -115%) scale(1.5);
-    opacity: 0;
-  }
-}
-
-/*
- * Heat shimmer over the page content.
- *
- * The mask is what keeps this honest: the distortion is strongest just above
- * the flames and gone by the middle of the screen, because that is where
- * heated air actually is. An even blur over the whole viewport would read as
- * the page going out of focus, which is a completely different effect.
- */
-.pk-heat-haze {
-  position: absolute;
-  inset: 0;
-  backdrop-filter: blur(2.4px) saturate(1.25) brightness(1.06);
-  -webkit-backdrop-filter: blur(2.4px) saturate(1.25) brightness(1.06);
-  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 28%, transparent 58%);
-  -webkit-mask-image: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.5) 28%,
-    transparent 58%
-  );
-  animation: pk-haze 4.2s ease-in-out both;
-  will-change: transform, opacity;
-}
-@keyframes pk-haze {
-  0% {
-    opacity: 0;
-    transform: scaleY(1);
-  }
-  18% {
-    opacity: 1;
-  }
-  /* The uneven steps are the point: air above a fire does not breathe on a
-     metronome, and a sine wave here is immediately readable as an animation. */
-  34% {
-    transform: scaleY(1.012) translateY(-2px);
-  }
-  47% {
-    transform: scaleY(0.996) translateY(1px);
-  }
-  58% {
-    transform: scaleY(1.016) translateY(-3px);
-  }
-  69% {
-    transform: scaleY(1.002) translateY(0);
-  }
-  80% {
-    opacity: 1;
-    transform: scaleY(1.008) translateY(-1px);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleY(1);
-  }
-}
-
 /*
  * Firelight flicker on the room.
  *
@@ -2642,7 +2534,7 @@
  * is the second most obvious tell after everything moving in unison.
  */
 .pk-fire-glow {
-  animation: pk-glow-flicker 4.2s ease-in-out both;
+  animation: pk-glow-flicker 1.6s ease-in-out both;
 }
 @keyframes pk-glow-flicker {
   0% {
@@ -2680,29 +2572,30 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pk-heat-haze {
-    display: none;
-  }
-}
-
 /* ----------------------------------------------------------- GPU fire */
 
 /*
- * The shader canvas. screen blending for the same reason the SVG wall uses
- * it: fire emits light, it does not cover what is behind it — so the console
- * underneath should brighten where the flame is, not be painted over.
+ * The shader canvas, confined to a band along the bottom edge.
  *
- * No animation here at all. Every frame of this comes from the shader, and
- * the fade in and out is a uniform rather than a CSS opacity, so the fire can
- * die down unevenly the way one actually does instead of being dissolved as
- * a flat image.
+ * It used to be `inset: 0` — the flame covered the whole viewport, which is
+ * what made the effect feel like it had taken the page over. At 15vh it is a
+ * glow at the bottom of the screen that you see without having to look away
+ * from the flag you just flipped.
+ *
+ * screen blending because fire emits light rather than covering what is
+ * behind it: the console brightens where the flame is instead of being
+ * painted over. No animation here at all — every frame comes from the shader,
+ * and the fade is a uniform rather than a CSS opacity, so it dies down
+ * unevenly instead of being dissolved as a flat image.
  */
 .pk-fire-gl {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  height: 100%;
+  height: var(--pk-fire-h, 15vh);
+  opacity: 0.55;
   mix-blend-mode: screen;
   pointer-events: none;
 }
